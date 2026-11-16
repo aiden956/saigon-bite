@@ -18,13 +18,14 @@ participant ":PaymentGateway" as PG
 C -> V : press "Confirm order"
 V -> PC : confirmOrder(cmd)
 activate PC
+PC -> HR : findByIdForUpdate(cmd.hubId)
+HR --> PC : hub : Hub (row locked)
+note right of PC : The lock serialises every confirm\nfor this hub, including a repeated\nsubmission with the same key.
 PC -> OR : findByIdempotencyKey(cmd.key)
 OR --> PC : existing : Order?
 alt existing order found (double submit)
   PC --> V : OrderConfirmation(existing)
 else new submission
-  PC -> HR : findByIdForUpdate(cmd.hubId)
-  HR --> PC : hub : Hub
   PC -> OR : countActiveByHub(hubId)
   OR --> PC : activeOrders
   PC -> PC : hub.acceptsNewOrder(activeOrders)
@@ -57,11 +58,15 @@ else new submission
         PC -> PC : voucher.recordUse()
       end
       PC -> OR : save(order)
+      alt unique key violation on idempotencyKey (backstop)
+        PC -> OR : findByIdempotencyKey(cmd.key)
+        PC --> V : OrderConfirmation(existing)
+      end
       PC --> V : OrderConfirmation(orderId, PendingKitchen, total)
       V --> C : show order ID, state, amount
     end
   end
 end
 deactivate PC
-note over PC, OR : One database transaction (NFR5);\nhub row and voucher row locked FOR UPDATE.
+note over PC, OR : One database transaction (NFR5); hub row and voucher row locked FOR UPDATE;\norders.idempotency_key has a UNIQUE constraint, so a duplicate can never be stored.
 @enduml
