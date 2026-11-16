@@ -1,0 +1,83 @@
+@startuml uc4_final_design_class_diagram
+!include ../style.iuml
+title UC4 Produce management reports: Final Design Class Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty members
+left to right direction
+package "View" {
+  class ReportView <<boundary>> {
+    +showOptions(o : ReportOptions) : void
+    +showReport(r : Report) : void
+    +showEmpty(msg : String) : void
+    +showError(msg : String) : void
+  }
+  class CsvExporter <<boundary>> {
+    +toCsv(r : Report) : byte[]
+  }
+}
+package "Controller" {
+  class ReportController <<control>> {
+    +getReportOptions() : ReportOptions
+    +generateReport(c : ReportCriteria) : Report
+    +exportReport(c : ReportCriteria) : byte[]
+  }
+}
+package "Domain" {
+  class ReportCriteria <<value>> {
+    -type : ReportType
+    -hubIds : List<Long>
+    -from : LocalDate
+    -to : LocalDate
+    +validate(today : LocalDate) : List<String>
+  }
+  class ReportBuilder <<service>> {
+    +build(c : ReportCriteria) : Report
+    -buildSales(c : ReportCriteria) : SalesReport
+    -buildWorkload(c : ReportCriteria) : HubWorkloadReport
+    -buildDelivery(c : ReportCriteria) : DeliveryPerformanceReport
+  }
+  abstract class Report <<value>> {
+    -generatedAt : LocalDateTime
+    -rows : List<ReportRow>
+    +isEmpty() : boolean
+    +totals() : Map<String, Number>
+  }
+  class SalesReport <<value>> {
+    -grossSales : long
+    -refunds : long
+    -netSales : long
+    -outstandingCod : long
+  }
+  class HubWorkloadReport <<value>> {
+    -peakLoadPercent : int
+    -busyMinutes : int
+  }
+  class DeliveryPerformanceReport <<value>> {
+    -avgMinutes : double
+    -p90Minutes : double
+    -failureRate : double
+  }
+}
+package "Data access" {
+  interface ReportQueryDao {
+    +sumPayments(hubIds : List<Long>, from : LocalDate, to : LocalDate) : List<ReportRow>
+    +sumCompletedRefunds(hubIds : List<Long>, from : LocalDate, to : LocalDate) : long
+    +sumOutstandingCod(hubIds : List<Long>, from : LocalDate, to : LocalDate) : long
+    +countAcceptedByHourAndHub(hubIds : List<Long>, from : LocalDate, to : LocalDate) : List<ReportRow>
+    +deliveryDurations(hubIds : List<Long>, from : LocalDate, to : LocalDate) : List<ReportRow>
+  }
+  interface HubRepository {
+    +findAllIncludingArchived() : List<Hub>
+  }
+}
+ReportView --> ReportController
+ReportController --> ReportBuilder
+ReportController --> CsvExporter
+ReportController --> HubRepository
+ReportBuilder --> ReportQueryDao
+ReportBuilder ..> Report : creates
+Report <|-- SalesReport
+Report <|-- HubWorkloadReport
+Report <|-- DeliveryPerformanceReport
+Report --> "1" ReportCriteria
+@enduml

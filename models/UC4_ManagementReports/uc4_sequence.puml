@@ -1,0 +1,58 @@
+@startuml uc4_sequence
+!include ../style.iuml
+title UC4 Produce management reports: Design Sequence Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide footbox
+autonumber
+actor ":Manager" as M
+boundary ":ReportView" as V
+control ":ReportController" as RC
+participant ":ReportBuilder" as RB
+participant ":ReportQueryDao" as Q
+participant ":CsvExporter" as X
+
+M -> V : choose type, hubs, period; press "Run"
+V -> RC : generateReport(criteria)
+activate RC
+RC -> RC : criteria.validate() :\nfrom <= to, <= 92 days, not future
+alt invalid
+  RC --> V : validation message
+else valid
+  RC -> RB : build(criteria)
+  activate RB
+  alt type = Sales
+    RB -> Q : sumPayments(hubIds, from, to)\n[Paid, Collected]
+    Q --> RB : rows
+    RB -> Q : sumCompletedRefunds(hubIds, from, to)
+    Q --> RB : refunds
+    RB -> Q : sumOutstandingCod(hubIds, from, to)
+    Q --> RB : outstanding
+  else type = HubWorkload
+    RB -> Q : countAcceptedByHourAndHub(hubIds, from, to)
+    Q --> RB : rows
+  else type = DeliveryPerformance
+    RB -> Q : deliveryDurations(hubIds, from, to)
+    Q --> RB : durations, outcomes
+  end
+  RB -> RB : aggregate, compute totals
+  RB --> RC : report (isEmpty?)
+  deactivate RB
+  alt report.isEmpty()
+    RC --> V : "No data for this period"
+  else
+    RC --> V : report
+    V --> M : table, chart, totals
+  end
+end
+deactivate RC
+
+opt export
+  M -> V : press "Export CSV"
+  V -> RC : exportReport(criteria)
+  RC -> RB : build(criteria)
+  RB --> RC : report
+  RC -> X : toCsv(report)
+  X --> RC : bytes
+  RC --> V : file download
+end
+@enduml

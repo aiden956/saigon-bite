@@ -1,0 +1,69 @@
+@startuml uc4_design_class_diagram
+!include ../style.iuml
+title UC4 Produce management reports: Design Class Diagram (first cut, four layers)
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty members
+left to right direction
+package "View" {
+  class ReportView <<boundary>> {
+    -reportType : ReportType
+    -hubIds : List<Long>
+    -fromDate : LocalDate
+    -toDate : LocalDate
+  }
+  class CsvExporter <<boundary>>
+}
+package "Controller" {
+  class ReportController <<control>> {
+    +getReportOptions() : ReportOptions
+    +generateReport(c : ReportCriteria) : Report
+    +exportReport(c : ReportCriteria) : byte[]
+  }
+}
+package "Domain" {
+  class ReportCriteria <<value>> {
+    -type : ReportType
+    -hubIds : List<Long>
+    -from : LocalDate
+    -to : LocalDate
+  }
+  abstract class Report <<value>> {
+    -criteria : ReportCriteria
+    -generatedAt : LocalDateTime
+    -rows : List<ReportRow>
+  }
+  class SalesReport <<value>> {
+    -grossSales : long
+    -refunds : long
+    -netSales : long
+    -outstandingCod : long
+  }
+  class HubWorkloadReport <<value>> {
+    -peakLoadPercent : int
+    -busyMinutes : int
+  }
+  class DeliveryPerformanceReport <<value>> {
+    -avgMinutes : double
+    -p90Minutes : double
+    -failureRate : double
+  }
+  class ReportBuilder <<service>>
+}
+package "Data access" {
+  interface ReportQueryDao
+  interface HubRepository
+}
+ReportView ..> ReportController
+ReportController ..> CsvExporter
+ReportController ..> ReportBuilder
+ReportController ..> HubRepository
+ReportBuilder ..> ReportQueryDao
+Report <|-- SalesReport
+Report <|-- HubWorkloadReport
+Report <|-- DeliveryPerformanceReport
+Report --> ReportCriteria
+note bottom of Report
+  Reports are computed on demand and
+  are not stored (no persistent class).
+end note
+@enduml
