@@ -1,0 +1,67 @@
+@startuml swimlane_activity
+title SaigonBite Order Process: Swim-lane Activity Diagram
+!include ../style.iuml
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+
+|Customer|
+start
+repeat
+  :Select hub, items and address;
+  :Review full price, choose payment and confirm;
+  |Platform|
+  :Validate availability, distance,\ncapacity and voucher;
+  if (Payment method?) then (online)
+    :Capture through mock provider;
+  else (COD)
+    :Record amount as due;
+  endif
+repeat while (Order valid and any capture succeeded?) is (no: revise, retry or\nchoose a quieter hub) not (yes)
+:Store one order as PendingKitchen;
+|Customer|
+if (Cancel before acceptance?) then (yes)
+  |Platform|
+  :Close the order;\nreverse any captured payment;
+  stop
+else (no)
+endif
+|Kitchen staff|
+if (Accept the order?) then (no)
+  :Reject with a reason;
+  |Platform|
+  :Close the order;\nreverse any captured payment;
+  stop
+else (yes)
+  |Kitchen staff|
+  :Prepare the food;
+  :Mark order ready;
+endif
+|Shipper|
+:Claim and pick up the order;
+:Attempt delivery;
+if (Delivered?) then (no)
+  :Report failure and reason;
+  |Office staff|
+  :Review the failure;
+  :Approve refund or record decline;
+else (yes)
+  |Shipper|
+  :Record delivery and any cash;
+  |Platform|
+  :Issue receipt and show the outcome;
+  if (Cash differs from amount due?) then (yes)
+    |Office staff|
+    :Review the discrepancy;
+  else (no)
+  endif
+  |Customer|
+  if (Complaint?) then (yes)
+    |Office staff|
+    :Assess the complaint;
+    :Approve refund or record decline;
+  else (no)
+  endif
+endif
+|Manager|
+:Read reports and COD reconciliation;
+stop
+@enduml

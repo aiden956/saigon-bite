@@ -1,0 +1,21 @@
+@startwbs stakeholder_chart
+!include ../style.iuml
+title SaigonBite: Organization and Project Stakeholder Chart
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+* OFDH project
+** SaigonBite (client)
+*** Manager (business sponsor)
+**** Office staff
+**** Admin
+**** Hub teams (one per district)
+***** Kitchen staff
+***** Shippers
+** Users outside the company
+*** Local customer
+*** Tourist customer
+** External system
+*** Payment provider (mocked)
+** Project Team G12
+*** Lecturer: Product Owner / client
+*** 523H0009 Lê Duy Hải Đăng\nScrum Master + development team
+@endwbs

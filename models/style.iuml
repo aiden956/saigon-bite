@@ -1,0 +1,49 @@
+' Shared look for every OFDH diagram. Author: 523H0009.
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #0F4C4A
+skinparam ArrowFontSize 11
+skinparam TitleFontSize 15
+skinparam TitleFontColor #0F4C4A
+skinparam FooterFontSize 10
+skinparam FooterFontColor #5F6B6A
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #0F4C4A
+  HeaderBackgroundColor #E3EEEC
+}
+skinparam package {
+  BorderColor #5F6B6A
+  BackgroundColor #FAFCFB
+  FontColor #0F4C4A
+}
+skinparam activity {
+  BackgroundColor #E3EEEC
+  BorderColor #0F4C4A
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #0F4C4A
+}
+skinparam state {
+  BackgroundColor #E3EEEC
+  BorderColor #0F4C4A
+}
+skinparam sequence {
+  LifeLineBorderColor #5F6B6A
+  ParticipantBackgroundColor #E3EEEC
+  ParticipantBorderColor #0F4C4A
+  ActorBorderColor #0F4C4A
+  ActorBackgroundColor #E3EEEC
+  GroupBorderColor #5F6B6A
+}
+skinparam usecase {
+  BackgroundColor #E3EEEC
+  BorderColor #0F4C4A
+}
+skinparam actorStyle awesome
+skinparam swimlaneTitleFontColor #0F4C4A
+skinparam noteBackgroundColor #FFF8E6
+skinparam noteBorderColor #C8A24A
+skinparam dpi 150

@@ -1,0 +1,29 @@
+@startgantt gantt
+!include ../style.iuml
+title OFDH Project Schedule: six iterations in three sprints
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+printscale daily zoom 2
+Project starts 2026-11-03
+saturday are open
+sunday are open
+-- Sprint 1 (Part 2): understand and design --
+[I1 First vertical slice (UC1 COD order)] as [I1] starts 2026-11-03 and ends 2026-11-08
+[I2 Analyse and design UC1 to UC4] as [I2] starts 2026-11-09 and ends 2026-11-16
+[Part 1 review] happens 2026-11-10
+[Part 2 submitted] happens 2026-11-17
+-- Sprint 2 (Part 3): build, test, deploy --
+[I3 Hubs and kitchen decisions (UC3, S1)] as [I3] starts 2026-11-17 and ends 2026-11-21
+[I4 Delivery, payment, exceptions (UC2, UC1, S3)] as [I4] starts 2026-11-22 and ends 2026-11-26
+[I5 Reports, CRUD gaps, release (UC4, S2, S4)] as [I5] starts 2026-11-27 and ends 2026-11-30
+[Sprint 1 review (online)] happens 2026-11-23
+[Part 3 review] happens 2026-11-30
+-- Sprint 3 (Final): integrate and present --
+[I6 Integrate, report, video] as [I6] starts 2026-12-01 and ends 2026-12-07
+[Final submission] happens 2026-12-07
+[I1] is colored in #0F4C4A
+[I2] is colored in #0F4C4A
+[I3] is colored in #C8442B
+[I4] is colored in #C8442B
+[I5] is colored in #C8442B
+[I6] is colored in #5F6B6A
+@endgantt

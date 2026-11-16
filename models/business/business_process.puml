@@ -1,0 +1,35 @@
+@startuml business_process
+!include ../style.iuml
+title SaigonBite Overall Business Process (order to cash, complaint and refund)
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+start
+:Admin keeps hubs, capacity, brands,\nmenus and vouchers current\n<size:10>(UC3, S2)</size>;
+:Customer registers and keeps addresses\n<size:10>(S2)</size>;
+:Customer chooses an address, a hub and items,\nsees the full price and confirms\n<size:10>(UC1)</size>;
+if (Hub busy, item unavailable\nor address too far?) then (yes)
+  :Show the reason and quieter hubs;\n<size:10>no order is stored</size>
+  stop
+endif
+if (Pay online?) then (yes)
+  :Payment provider captures the amount\n<size:10>(UC1)</size>;
+else (cash)
+  :Record cash as due\n<size:10>(UC1)</size>;
+endif
+if (Customer cancels before acceptance,\nor kitchen rejects?) then (yes)
+  :Close the order and\nreverse any captured payment\n<size:10>(S1, S3)</size>;
+  stop
+endif
+:Kitchen accepts, prepares\nand marks the order ready\n<size:10>(S1)</size>;
+:Shipper claims, picks up\nand attempts delivery\n<size:10>(UC2)</size>;
+if (Delivered with the right cash?) then (no)
+  :Office reviews the failure\nor cash discrepancy\n<size:10>(S3)</size>;
+else (yes)
+  :Customer receives a receipt\n<size:10>(UC2, S3)</size>;
+  if (Customer complains?) then (yes)
+    :Office approves a refund\nor records a decline\n<size:10>(S3)</size>;
+  endif
+endif
+:Closed records are archived after 90 days\n<size:10>(S4)</size>;
+:Manager reviews sales, hub workload\nand delivery performance\n<size:10>(UC4)</size>;
+stop
+@enduml
