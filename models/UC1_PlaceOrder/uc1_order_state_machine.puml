@@ -1,0 +1,26 @@
+@startuml uc1_order_state_machine
+!include ../style.iuml
+title UC1 Place an order: Order State Machine
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty description
+
+[*] --> PendingKitchen : confirmOrder [all checks pass\nand any capture succeeded] / store order,\nlines, payment (UC1)
+PendingKitchen --> Accepted : accept [hub below capacity] (S1)
+PendingKitchen --> Rejected : reject(reason) / flag line,\nreverse payment if Paid (S1)
+PendingKitchen --> Cancelled : cancel / reverse payment if Paid (S3)
+Accepted --> Preparing : startPreparing (S1)
+Preparing --> Ready : markReady / release capacity slot (S1)
+Ready --> PickedUp : pickUp [assigned shipper] (UC2)
+PickedUp --> Delivered : confirmDelivery(cash) (UC2)
+PickedUp --> Failed : reportFailure(reason) /\nopen office review (UC2)
+Rejected --> [*]
+Cancelled --> [*]
+Delivered --> [*]
+Failed --> [*]
+
+note right of PendingKitchen
+  UC1 ends here.
+  Post-condition 1: exactly one Order
+  in PendingKitchen per submission.
+end note
+@enduml

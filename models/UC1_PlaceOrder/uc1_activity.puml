@@ -1,0 +1,47 @@
+@startuml uc1_activity
+!include ../style.iuml
+title UC1 Place an order: Activity Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+
+|Customer|
+start
+:Select a delivery address;
+|System|
+:List eligible hubs;
+:Mark busy and quiet hubs;
+repeat
+  |Customer|
+  :Select hub, items and optional voucher;
+  |System|
+  :Validate items and voucher;
+  :Calculate full price;
+  |Customer|
+  :Select payment method and confirm;
+  |System|
+  :Re-check availability, distance,\ncapacity and voucher;
+repeat while (All checks pass?) is (no: show reason) not (yes)
+if (Payment method?) then (online)
+  |Payment provider|
+  :Capture the amount;
+  |System|
+  if (Capture succeeded?) then (no)
+    :Keep details and show the failure;
+    |Customer|
+    :Decide to retry or to choose COD;
+    stop
+  else (yes)
+    |System|
+    :Prepare payment as Paid;
+  endif
+else (COD)
+  |System|
+  :Prepare payment as Due;
+endif
+|System|
+:Store order, lines and payment;
+:Update voucher usage count;
+:Add order to the kitchen queue;
+|Customer|
+:See order ID, state and amount;
+stop
+@enduml

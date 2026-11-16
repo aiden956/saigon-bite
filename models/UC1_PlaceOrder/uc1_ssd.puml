@@ -1,0 +1,34 @@
+@startuml uc1_ssd
+!include ../style.iuml
+title UC1 Place an order: System Sequence Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide footbox
+
+actor ":Customer" as Customer
+participant ":OFDH System" as System
+participant ":Payment Provider" as Provider
+
+Customer -> System : listEligibleHubs(addressId)
+System --> Customer : hubs with busy and quiet status
+
+Customer -> System : getHubMenu(hubId)
+System --> Customer : brands and available items
+
+loop until the customer accepts the price
+  Customer -> System : priceOrder(hubId, addressId, lines, voucherCode)
+  System --> Customer : subtotal, deliveryFee, discount, total, or reasons
+end
+
+Customer -> System : confirmOrder(idempotencyKey, hubId, addressId, lines, voucherCode, paymentMethod, shownTotal)
+
+alt paymentMethod is online
+  System -> Provider : capture(idempotencyKey, total, paymentMethod)
+  Provider --> System : captureResult
+end
+
+alt all checks and any capture succeed
+  System --> Customer : orderId, state, total, paymentStatus
+else otherwise
+  System --> Customer : reason, and no order is stored
+end
+@enduml
