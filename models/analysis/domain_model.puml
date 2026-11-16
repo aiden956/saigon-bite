@@ -1,0 +1,193 @@
+@startuml domain_model
+!include ../style.iuml
+title OFDH Domain Model Class Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide methods
+left to right direction
+hide circle
+
+abstract class UserAccount {
+  accountId
+  fullName
+  email
+  passwordHash
+  status
+}
+abstract class Customer
+class LocalCustomer {
+  vietnameseMobile
+}
+class TouristCustomer {
+  passportNumber
+  nationality
+}
+class StaffMember {
+  staffRole
+}
+class KitchenStaff
+class Shipper {
+  vehiclePlate
+}
+class DeliveryAddress {
+  addressId
+  label
+  addressText
+  district
+  addressType
+  hotelName
+  fixtureLatitude
+  fixtureLongitude
+  status
+}
+class Hub {
+  hubId
+  name
+  district
+  addressText
+  fixtureLatitude
+  fixtureLongitude
+  maxActiveOrders
+  openingTime
+  closingTime
+  status
+  archivedAt
+}
+class Brand {
+  brandId
+  name
+  cuisine
+  status
+}
+class MenuItem {
+  itemId
+  nameVi
+  nameEn
+  description
+  price
+  status
+}
+class HubMenuItem {
+  isAvailable
+  updatedAt
+}
+class Voucher {
+  code
+  discountType
+  discountValue
+  maxDiscount
+  minSubtotal
+  validFrom
+  validTo
+  usageLimit
+  usedCount
+  status
+}
+class Order {
+  orderId
+  idempotencyKey
+  state
+  placedAt
+  acceptedAt
+  preparingAt
+  readyAt
+  closedAt
+  rejectReason
+  distanceKm
+  deliveryAddressSnapshot
+  foodSubtotal
+  deliveryFee
+  discountAmount
+  discountSource
+  totalDue
+  archivedAt
+}
+class OrderLine {
+  quantity
+  itemNameSnapshot
+  unitPriceSnapshot
+  lineTotal
+  fulfilmentStatus
+}
+abstract class Payment {
+  paymentId
+  amount
+  status
+  createdAt
+}
+class CashPayment {
+  collectedAmount
+  collectedAt
+  discrepancyNote
+}
+class OnlinePayment {
+  method
+  providerReference
+  capturedAt
+}
+class Delivery {
+  deliveryId
+  state
+  claimedAt
+  pickedUpAt
+  outcomeAt
+  failureReason
+}
+class Complaint {
+  complaintId
+  complaintType
+  raisedBy
+  description
+  status
+  createdAt
+  decidedAt
+  decisionReason
+}
+class Refund {
+  refundId
+  amount
+  status
+  requestedAt
+  completedAt
+}
+
+UserAccount <|-- Customer
+UserAccount <|-- StaffMember
+Customer <|-- LocalCustomer
+Customer <|-- TouristCustomer
+StaffMember <|-- KitchenStaff
+StaffMember <|-- Shipper
+Payment <|-- CashPayment
+Payment <|-- OnlinePayment
+
+Customer "1" *-- "0..*" DeliveryAddress : keeps
+Brand "1" *-- "1..*" MenuItem : offers
+
+Hub "1..*" -- "1..*" Brand : cooks for
+Hub "0..*" -- "0..*" MenuItem
+(Hub, MenuItem) .. HubMenuItem
+Order "0..*" -- "1..*" MenuItem
+(Order, MenuItem) .. OrderLine
+
+KitchenStaff "0..*" -- "1" Hub : works at
+Customer "1" -- "0..*" Order : places
+Hub "1" -- "0..*" Order : cooks
+DeliveryAddress "0..1" -- "0..*" Order : delivered to
+Voucher "0..1" -- "0..*" Order : applied to
+Order "1" -- "1" Payment : settled by
+Order "1" -- "0..1" Delivery : fulfilled by
+Shipper "1" -- "0..*" Delivery : assigned to
+Order "1" -- "0..*" Complaint : concerns
+Order "1" -- "0..*" Refund : reversed by
+Complaint "1" -- "0..1" Refund : results in
+StaffMember "0..1" -- "0..*" Complaint : decided by
+note right of Hub
+  status: Active, Paused, Archived
+  (Busy and Quiet are derived from
+  active orders vs maxActiveOrders)
+end note
+note bottom of Complaint
+  complaintType: WrongOrder, LateOrder,
+  DeliveryFailure, CashDiscrepancy
+  raisedBy: Customer or System
+end note
+@enduml

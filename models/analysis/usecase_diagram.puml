@@ -1,0 +1,49 @@
+@startuml usecase_diagram
+!include ../style.iuml
+title OFDH Use Case Diagram (main use cases UC1 to UC4 owned by 523H0009)
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+left to right direction
+skinparam packageStyle rectangle
+
+actor Customer
+actor "Local customer" as Local
+actor "Tourist customer" as Tourist
+actor "Kitchen staff" as Kitchen
+actor Shipper
+actor Admin
+actor "Office staff" as Office
+actor Manager
+actor "Payment provider\n<<external system>>" as Provider
+actor "System clock\n<<time>>" as Clock
+
+Local -up-|> Customer
+Tourist -up-|> Customer
+
+rectangle "OFDH: Online Food Delivery Hub Platform" {
+  usecase "<b>UC1 Place an order</b>\n(a) ordering" as UC1 #C8E3DF
+  usecase "<b>UC2 Deliver an order</b>\n(b) fulfilment" as UC2 #C8E3DF
+  usecase "<b>UC3 Manage hubs and</b>\n<b>kitchen capacity</b>\n(c) CRUD" as UC3 #C8E3DF
+  usecase "<b>UC4 Produce management</b>\n<b>reports</b>\n(d) reports" as UC4 #C8E3DF
+  usecase "Check hub eligibility\nand capacity" as CHK
+  usecase "S1 Kitchen handling" as S1
+  usecase "S2 Accounts and\nreference data" as S2
+  usecase "S3 Payment, cancellation, tracking\nand complaints with refund decisions" as S3
+  usecase "S4 Archiving closed records" as S4
+}
+
+Customer --> UC1
+Customer --> S2
+Customer --> S3
+Shipper --> UC2
+Admin --> UC3
+Admin --> S2
+Admin --> S4
+Manager --> UC4
+Kitchen --> S1
+Office --> S3
+UC1 ..> CHK : <<include>>
+S1 ..> CHK : <<include>>
+UC1 --> Provider
+S3 --> Provider
+Clock --> S4
+@enduml
