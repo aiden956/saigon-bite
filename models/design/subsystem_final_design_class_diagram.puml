@@ -1,0 +1,120 @@
+@startuml subsystem_final_design_class_diagram
+!include ../style.iuml
+title OFDH Subsystem: Final Design Class Diagram (domain layer, UC1 to UC4)
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty members
+class Customer <<entity>> {
+  -accountId : Long
+  -customerType : CustomerType
+}
+class DeliveryAddress <<entity>> {
+  -addressId : Long
+  -addressText : String
+}
+class Hub <<entity>> {
+  -hubId : Long
+  -name : String
+  -maxActiveOrders : int
+  -openingTime : LocalTime
+  -closingTime : LocalTime
+  -status : HubStatus
+  +{static} create(f : HubForm, b : List<Brand>, adminId : Long) : Hub
+  +updateSettings(f : HubForm, b : List<Brand>, adminId : Long) : void
+  +pause() / resume() : void
+  +archive(adminId : Long, at : LocalDateTime) : void
+  +acceptsNewOrder(active : int) : boolean
+  +loadBand(active : int) : LoadBand
+}
+class Brand <<entity>> {
+  -brandId : Long
+  -name : String
+}
+class MenuItem <<entity>> {
+  -itemId : Long
+  -nameVi : String
+  -nameEn : String
+  -price : long
+}
+class HubMenuItem <<entity>> {
+  -available : boolean
+  +isAvailable() : boolean
+}
+class Voucher <<entity>> {
+  -code : String
+  -usedCount : int
+  +isValidFor(subtotal : long, on : LocalDate) : boolean
+  +discountFor(subtotal : long) : long
+  +recordUse() : void
+}
+class Order <<entity>> {
+  -orderId : Long
+  -idempotencyKey : String
+  -state : OrderState
+  -foodSubtotal : long
+  -deliveryFee : long
+  -discountAmount : long
+  -totalDue : long
+  +{static} place(...) : Order
+  +addLine(item : MenuItem, qty : int) : void
+  +attachPayment(p : Payment) : void
+  +markPickedUp(at) / markDelivered(at) / markFailed(at) : void
+}
+class OrderLine <<entity>> {
+  -quantity : int
+  -itemNameSnapshot : String
+  -unitPriceSnapshot : long
+}
+abstract class Payment <<entity>> {
+  -amount : long
+  -status : PaymentStatus
+}
+class CashPayment <<entity>> {
+  -collectedAmount : long
+  +recordCollection(cash : long) : boolean
+}
+class OnlinePayment <<entity>> {
+  -providerReference : String
+}
+class Delivery <<entity>> {
+  -state : DeliveryState
+  -claimedAt, pickedUpAt, outcomeAt : LocalDateTime
+  +{static} claim(o : Order, s : Shipper) : Delivery
+  +pickUp(shipperId : Long) : void
+  +deliver(at) : void
+  +fail(r : FailureReason, at) : void
+}
+class Shipper <<entity>>
+class Complaint <<entity>> {
+  -complaintType : ComplaintType
+  -raisedBy : RaisedBy
+  +{static} system(o : Order, t : ComplaintType) : Complaint
+}
+class PricingPolicy <<service>> {
+  +deliveryFee(km : BigDecimal) : long
+  +quote(...) : PriceQuote
+}
+class ReportBuilder <<service>> {
+  +build(c : ReportCriteria) : Report
+}
+Customer "1" *-- "0..*" DeliveryAddress
+Order --> "1" Customer
+Order --> "1" DeliveryAddress
+Order --> "1" Hub
+Order --> "0..1" Voucher
+Order "1" *--> "1..*" OrderLine
+OrderLine --> "1" MenuItem
+Order "1" --> "1" Payment
+Payment <|-- CashPayment
+Payment <|-- OnlinePayment
+Delivery --> "1" Order
+Delivery --> "1" Shipper
+Complaint --> "1" Order
+Hub "1..*" --> "1..*" Brand
+Brand "1" *-- "1..*" MenuItem
+Hub "1" *-- "0..*" HubMenuItem
+HubMenuItem --> "1" MenuItem
+PricingPolicy ..> Order
+ReportBuilder ..> Order
+ReportBuilder ..> Payment
+ReportBuilder ..> Delivery
+@enduml
