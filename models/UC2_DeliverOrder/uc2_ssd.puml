@@ -1,0 +1,29 @@
+@startuml uc2_ssd
+!include ../style.iuml
+title UC2 Deliver an order: System Sequence Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide footbox
+actor ":Shipper" as Shipper
+participant ":OFDH System" as System
+
+Shipper -> System : listReadyOrders(shipperId)
+System --> Shipper : ready orders (orderId, hub, district, amountDue, paymentType)
+
+Shipper -> System : claimOrder(orderId, shipperId)
+alt order is Ready and not yet claimed
+  System --> Shipper : deliveryId, pickup address, customer contact (masked)
+else already claimed or not Ready
+  System --> Shipper : reason, refreshed list
+end
+
+Shipper -> System : confirmPickup(deliveryId, shipperId)
+System --> Shipper : state PickedUp, pickedUpAt, delivery address
+
+alt customer received the food
+  Shipper -> System : confirmDelivery(deliveryId, cashCollected)
+  System --> Shipper : state Delivered, receiptNo, discrepancy flag
+else delivery failed
+  Shipper -> System : reportFailure(deliveryId, reasonCode, note)
+  System --> Shipper : state Failed, reviewId
+end
+@enduml

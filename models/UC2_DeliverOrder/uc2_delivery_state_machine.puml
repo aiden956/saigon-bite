@@ -1,0 +1,25 @@
+@startuml uc2_delivery_state_machine
+!include ../style.iuml
+title UC2 Deliver an order: Delivery State Machine
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty description
+
+[*] --> Claimed : claimOrder [order Ready and\nno active delivery] / assign shipper
+Claimed --> PickedUp : confirmPickup [shipper is assignee]\n/ order.markPickedUp()
+PickedUp --> Delivered : confirmDelivery(cash)\n/ order.markDelivered(), issue receipt
+PickedUp --> Failed : reportFailure(reason)\n/ order.markFailed(), open review
+state Delivered {
+  [*] --> CashChecked
+  CashChecked : entry / compare cash with amount due
+  CashChecked --> Settled : [online, or cash = due]\n/ payment Collected
+  CashChecked --> Discrepancy : [cash <> due]\n/ open CashDiscrepancy review
+}
+Delivered --> [*]
+Failed --> [*]
+
+note right of Claimed
+  A-08 / A-11: one active delivery per order,
+  one attempt only; a shipper cannot
+  release a claimed order.
+end note
+@enduml

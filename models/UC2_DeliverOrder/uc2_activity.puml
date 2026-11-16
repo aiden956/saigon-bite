@@ -1,0 +1,50 @@
+@startuml uc2_activity
+!include ../style.iuml
+title UC2 Deliver an order: Activity Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+
+|Shipper|
+start
+:Open the list of ready orders;
+|System|
+:List Ready orders without an active delivery,\nnearest hub first;
+|Shipper|
+:Claim one order;
+|System|
+if (Order still Ready and unclaimed?) then (no)
+  :Show "already claimed" and refresh the list;
+  stop
+else (yes)
+  :Create a Delivery (Claimed)\nassigned to this shipper;
+endif
+|Shipper|
+:Collect the food at the hub\nand confirm pickup;
+|System|
+:Check the shipper is the assignee;
+:Delivery -> PickedUp, Order -> PickedUp,\nrecord pickup time;
+|Shipper|
+:Travel and attempt delivery;
+if (Customer received the food?) then (yes)
+  if (Payment is COD?) then (yes)
+    :Enter the cash collected;
+  endif
+  :Confirm delivery;
+  |System|
+  :Delivery -> Delivered, Order -> Delivered,\nrecord outcome time;
+  if (COD amount differs from amount due?) then (yes)
+    :Record the discrepancy,\nopen an office review (CashDiscrepancy);
+  else (no)
+    :Mark CashPayment Collected;
+  endif
+  :Issue the receipt to the customer;
+else (no)
+  |Shipper|
+  :Choose a failure reason and add a note;
+  |System|
+  :Delivery -> Failed, Order -> Failed;
+  :Open an office review (DeliveryFailure);
+endif
+|Shipper|
+:See the outcome and return to the list;
+stop
+@enduml
