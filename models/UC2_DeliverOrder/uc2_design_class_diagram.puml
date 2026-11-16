@@ -1,0 +1,73 @@
+@startuml uc2_design_class_diagram
+!include ../style.iuml
+title UC2 Deliver an order: Design Class Diagram (first cut, four layers)
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty members
+package "View" {
+  class ShipperDeliveryView <<boundary>> {
+    -readyOrders : List<ReadyOrderRow>
+    -currentDeliveryId : Long
+    -cashCollected : long
+    -failureReason : FailureReason
+  }
+}
+package "Controller" {
+  class DeliveryController <<control>> {
+    +listReadyOrders(shipperId : Long) : List<ReadyOrderRow>
+    +claimOrder(orderId : Long, shipperId : Long) : DeliveryInfo
+    +confirmPickup(deliveryId : Long, shipperId : Long) : DeliveryInfo
+    +confirmDelivery(deliveryId : Long, cash : Long) : DeliveryOutcome
+    +reportFailure(deliveryId : Long, reason : FailureReason, note : String) : DeliveryOutcome
+  }
+}
+package "Domain" {
+  class Delivery <<entity>> {
+    -deliveryId : Long
+    -state : DeliveryState
+    -claimedAt : LocalDateTime
+    -pickedUpAt : LocalDateTime
+    -outcomeAt : LocalDateTime
+    -failureReason : FailureReason
+  }
+  class Order <<entity>> {
+    -orderId : Long
+    -state : OrderState
+    -totalDue : long
+  }
+  class Shipper <<entity>> {
+    -accountId : Long
+    -vehiclePlate : String
+  }
+  abstract class Payment <<entity>> {
+    -amount : long
+    -status : PaymentStatus
+  }
+  class CashPayment <<entity>> {
+    -collectedAmount : long
+    -collectedAt : LocalDateTime
+    -discrepancyNote : String
+  }
+  class Complaint <<entity>> {
+    -complaintId : Long
+    -complaintType : ComplaintType
+    -raisedBy : RaisedBy
+    -status : ComplaintStatus
+  }
+}
+package "Data access" {
+  interface DeliveryRepository
+  interface OrderRepository
+  interface ShipperRepository
+  interface ComplaintRepository
+}
+ShipperDeliveryView ..> DeliveryController
+DeliveryController ..> DeliveryRepository
+DeliveryController ..> OrderRepository
+DeliveryController ..> ShipperRepository
+DeliveryController ..> ComplaintRepository
+Delivery "0..1" --> "1" Order
+Delivery "0..*" --> "1" Shipper
+Order "1" --> "1" Payment
+Payment <|-- CashPayment
+Complaint "0..*" --> "1" Order
+@enduml

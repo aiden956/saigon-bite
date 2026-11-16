@@ -1,0 +1,75 @@
+@startuml uc2_sequence
+!include ../style.iuml
+title UC2 Deliver an order: Design Sequence Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide footbox
+autonumber
+actor ":Shipper" as S
+boundary ":ShipperDeliveryView" as V
+control ":DeliveryController" as DC
+participant ":OrderRepository" as OR
+participant ":DeliveryRepository" as DR
+participant ":ComplaintRepository" as CR
+entity ":Order" as O
+
+== claim ==
+S -> V : press "Claim" on an order
+V -> DC : claimOrder(orderId, shipperId)
+activate DC
+DC -> OR : findByIdForUpdate(orderId)
+OR --> DC : order
+DC -> DR : existsActiveForOrder(orderId)
+DR --> DC : false
+alt order.state <> Ready or already claimed
+  DC --> V : "already claimed"
+else
+  create entity ":Delivery" as D
+  DC -> D : <<create>> Delivery.claim(order, shipper)
+  DC -> DR : save(delivery)
+  DC --> V : DeliveryInfo(Claimed)
+end
+deactivate DC
+
+== pickup ==
+S -> V : press "Picked up"
+V -> DC : confirmPickup(deliveryId, shipperId)
+activate DC
+DC -> DR : findByIdForUpdate(deliveryId)
+DR --> DC : delivery
+DC -> D : pickUp(shipperId)
+D -> D : assertAssignee(shipperId)
+D -> O : markPickedUp(now)
+DC --> V : DeliveryInfo(PickedUp)
+deactivate DC
+
+== outcome ==
+alt delivered
+  S -> V : enter cash, press "Delivered"
+  V -> DC : confirmDelivery(deliveryId, cash)
+  activate DC
+  DC -> D : deliver(now)
+  D -> O : markDelivered(now)
+  opt payment is CashPayment
+    DC -> O : getPayment().recordCollection(cash)
+    alt cash <> amount due
+      create entity ":Complaint" as K
+      DC -> K : <<create>> Complaint.system(order, CashDiscrepancy)
+      DC -> CR : save(complaint)
+    end
+  end
+  DC -> DR : save(delivery)
+  DC --> V : DeliveryOutcome(Delivered, receiptNo, discrepancy)
+  deactivate DC
+else failed
+  S -> V : choose reason, press "Failed"
+  V -> DC : reportFailure(deliveryId, reason, note)
+  activate DC
+  DC -> D : fail(reason, now)
+  D -> O : markFailed(now)
+  DC -> CR : save(Complaint.system(order, DeliveryFailure))
+  DC -> DR : save(delivery)
+  DC --> V : DeliveryOutcome(Failed, reviewId)
+  deactivate DC
+end
+note over DC, DR : Each system operation runs in one transaction;\nrows are locked FOR UPDATE (NFR5).
+@enduml

@@ -1,0 +1,103 @@
+@startuml uc2_final_design_class_diagram
+!include ../style.iuml
+title UC2 Deliver an order: Final Design Class Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty members
+left to right direction
+package "View" {
+  class ShipperDeliveryView <<boundary>> {
+    +showReadyOrders(rows : List<ReadyOrderRow>) : void
+    +showDelivery(info : DeliveryInfo) : void
+    +showOutcome(o : DeliveryOutcome) : void
+    +showError(msg : String) : void
+  }
+}
+package "Controller" {
+  class DeliveryController <<control>> {
+    +listReadyOrders(shipperId : Long) : List<ReadyOrderRow>
+    +claimOrder(orderId : Long, shipperId : Long) : DeliveryInfo
+    +confirmPickup(deliveryId : Long, shipperId : Long) : DeliveryInfo
+    +confirmDelivery(deliveryId : Long, cash : Long) : DeliveryOutcome
+    +reportFailure(deliveryId : Long, reason : FailureReason, note : String) : DeliveryOutcome
+  }
+}
+package "Domain" {
+  class Delivery <<entity>> {
+    -deliveryId : Long
+    -state : DeliveryState
+    -claimedAt : LocalDateTime
+    -pickedUpAt : LocalDateTime
+    -outcomeAt : LocalDateTime
+    -failureReason : FailureReason
+    +{static} claim(o : Order, s : Shipper) : Delivery
+    +pickUp(shipperId : Long) : void
+    +deliver(at : LocalDateTime) : void
+    +fail(r : FailureReason, at : LocalDateTime) : void
+    -assertAssignee(shipperId : Long) : void
+  }
+  class Order <<entity>> {
+    -orderId : Long
+    -state : OrderState
+    -totalDue : long
+    +markPickedUp(at : LocalDateTime) : void
+    +markDelivered(at : LocalDateTime) : void
+    +markFailed(at : LocalDateTime) : void
+    +getPayment() : Payment
+  }
+  class Shipper <<entity>> {
+    -accountId : Long
+    -vehiclePlate : String
+  }
+  abstract class Payment <<entity>> {
+    -amount : long
+    -status : PaymentStatus
+  }
+  class CashPayment <<entity>> {
+    -collectedAmount : long
+    -collectedAt : LocalDateTime
+    -discrepancyNote : String
+    +recordCollection(cash : long) : boolean
+  }
+  class Complaint <<entity>> {
+    -complaintId : Long
+    -complaintType : ComplaintType
+    -raisedBy : RaisedBy
+    -status : ComplaintStatus
+    +{static} system(o : Order, t : ComplaintType) : Complaint
+  }
+  enum DeliveryState {
+    Claimed
+    PickedUp
+    Delivered
+    Failed
+  }
+}
+package "Data access" {
+  interface DeliveryRepository {
+    +findByIdForUpdate(id : Long) : Delivery
+    +existsActiveForOrder(orderId : Long) : boolean
+    +save(d : Delivery) : Delivery
+  }
+  interface OrderRepository {
+    +findReadyUnclaimed() : List<Order>
+    +findByIdForUpdate(id : Long) : Order
+  }
+  interface ShipperRepository {
+    +findById(id : Long) : Shipper
+  }
+  interface ComplaintRepository {
+    +save(c : Complaint) : Complaint
+  }
+}
+ShipperDeliveryView --> DeliveryController
+DeliveryController --> DeliveryRepository
+DeliveryController --> OrderRepository
+DeliveryController --> ShipperRepository
+DeliveryController --> ComplaintRepository
+Delivery --> "1" Order
+Delivery --> "1" Shipper
+Delivery ..> DeliveryState
+Order --> "1" Payment
+Payment <|-- CashPayment
+Complaint --> "1" Order
+@enduml
