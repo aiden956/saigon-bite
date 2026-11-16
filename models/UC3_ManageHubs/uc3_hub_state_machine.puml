@@ -6,22 +6,30 @@ hide empty description
 
 [*] --> Active : createHub [valid settings]
 state Active {
-  [*] --> Quiet
-  Quiet : active orders < 30% of capacity\n(quiet incentive offered)
-  Normal : 30% <= active orders < capacity
-  Busy : active orders >= capacity\n(blocks new orders)
-  Quiet --> Normal : order accepted [load >= 30%]
-  Normal --> Quiet : order ready/closed [load < 30%]
-  Normal --> Busy : order accepted [load = capacity]
-  Busy --> Normal : order ready/closed [load < capacity]
-  Normal --> Busy : updateHub [capacity <= load]
+  state "evaluate load" as Eval <<choice>>
+  [*] --> Eval
+  Eval --> Quiet : [load < 30% of capacity]
+  Eval --> Normal : [30% <= load < capacity]
+  Eval --> Busy : [load >= capacity]
+  Quiet : quiet incentive offered
+  Busy : blocks new orders
+  Quiet --> Eval : loadChanged / capacityChanged
+  Normal --> Eval : loadChanged / capacityChanged
+  Busy --> Eval : loadChanged / capacityChanged
 }
-Active --> Active : updateHub(changes) [valid]
+Active : updateHub(changes) [valid] / save;\nraise capacityChanged
 Active --> Paused : setHubStatus(Paused)
-Paused --> Active : setHubStatus(Active)
+Paused --> Active : setHubStatus(Active)\n(re-enters through evaluate load)
 Paused --> Archived : archiveHub [no open orders]
 Active --> Archived : archiveHub [no open orders]
 Archived --> [*]
+note right of Active
+  load = accepted + preparing orders (A-03).
+  loadChanged: an order is accepted, becomes
+  ready or closes. Quiet, Normal and Busy are
+  derived, never stored: entering Active (create
+  or resume) always evaluates the real load.
+end note
 note right of Archived
   Takes no new orders, never deleted:
   kept in historical reports (A-10).
