@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: ofdh
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/saigonbite}
+    username: ${DB_USERNAME:${USER}}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
