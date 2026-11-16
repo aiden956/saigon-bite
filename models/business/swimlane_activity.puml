@@ -1,7 +1,7 @@
 @startuml swimlane_activity
 title SaigonBite Order Process: Swim-lane Activity Diagram
 !include ../style.iuml
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 
 |Customer|
 start

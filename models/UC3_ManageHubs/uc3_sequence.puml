@@ -1,7 +1,7 @@
 @startuml uc3_sequence
 !include ../style.iuml
 title UC3 Manage hubs and kitchen capacity: Design Sequence Diagram
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 hide footbox
 autonumber
 actor ":Admin" as A

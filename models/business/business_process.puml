@@ -1,7 +1,7 @@
 @startuml business_process
 !include ../style.iuml
 title SaigonBite Overall Business Process (order to cash, complaint and refund)
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 start
 :Admin keeps hubs, capacity, brands,\nmenus and vouchers current\n<size:10>(UC3, S2)</size>;
 :Customer registers and keeps addresses\n<size:10>(S2)</size>;

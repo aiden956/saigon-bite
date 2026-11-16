@@ -1,7 +1,7 @@
 @startuml uc2_delivery_state_machine
 !include ../style.iuml
 title UC2 Deliver an order: Delivery State Machine
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 hide empty description
 
 [*] --> Claimed : claimOrder [order Ready and\nno active delivery] / assign shipper

@@ -1,7 +1,7 @@
 @startuml uc1_order_state_machine
 !include ../style.iuml
 title UC1 Place an order: Order State Machine
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 hide empty description
 
 [*] --> PendingKitchen : confirmOrder [all checks pass\nand any capture succeeded] / store order,\nlines, payment (UC1)

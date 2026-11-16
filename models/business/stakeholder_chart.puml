@@ -1,7 +1,7 @@
 @startwbs stakeholder_chart
 !include ../style.iuml
 title SaigonBite: Organization and Project Stakeholder Chart
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 * OFDH project
 ** SaigonBite (client)
 *** Manager (business sponsor)

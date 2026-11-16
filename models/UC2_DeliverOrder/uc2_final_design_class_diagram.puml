@@ -1,7 +1,7 @@
 @startuml uc2_final_design_class_diagram
 !include ../style.iuml
 title UC2 Deliver an order: Final Design Class Diagram
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 hide empty members
 left to right direction
 package "View" {

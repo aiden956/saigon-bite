@@ -1,7 +1,7 @@
 @startuml uc3_hub_state_machine
 !include ../style.iuml
 title UC3 Manage hubs and kitchen capacity: Hub State Machine
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 hide empty description
 
 [*] --> Active : createHub [valid settings]

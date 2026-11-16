@@ -1,7 +1,7 @@
 @startuml uc4_design_class_diagram
 !include ../style.iuml
 title UC4 Produce management reports: Design Class Diagram (first cut, four layers)
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 hide empty members
 left to right direction
 package "View" {

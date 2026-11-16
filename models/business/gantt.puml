@@ -1,7 +1,7 @@
 @startgantt gantt
 !include ../style.iuml
 title OFDH Project Schedule: six iterations in three sprints
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 printscale daily zoom 2
 Project starts 2026-11-03
 saturday are open

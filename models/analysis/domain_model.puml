@@ -1,7 +1,7 @@
 @startuml domain_model
 !include ../style.iuml
 title OFDH Domain Model Class Diagram
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 hide methods
 left to right direction
 hide circle

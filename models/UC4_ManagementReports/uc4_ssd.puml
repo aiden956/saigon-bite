@@ -1,7 +1,7 @@
 @startuml uc4_ssd
 !include ../style.iuml
 title UC4 Produce management reports: System Sequence Diagram
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 hide footbox
 actor ":Manager" as Manager
 participant ":OFDH System" as System

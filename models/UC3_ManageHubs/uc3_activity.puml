@@ -1,7 +1,7 @@
 @startuml uc3_activity
 !include ../style.iuml
 title UC3 Manage hubs and kitchen capacity: Activity Diagram
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 
 |Admin|
 start

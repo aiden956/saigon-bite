@@ -1,7 +1,7 @@
 @startuml uc2_ssd
 !include ../style.iuml
 title UC2 Deliver an order: System Sequence Diagram
-footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+footer Author: 523H0009 (Lê Duy Hải Đăng)
 hide footbox
 actor ":Shipper" as Shipper
 participant ":OFDH System" as System
