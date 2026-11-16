@@ -33,7 +33,7 @@ package "Domain" {
     +pickUp(shipperId : Long) : void
     +deliver(shipperId : Long, at : LocalDateTime) : void
     +fail(shipperId : Long, r : FailureReason, at : LocalDateTime) : void
-    -assertAssignee(shipperId : Long) : void
+    +assertAssignee(shipperId : Long) : void
   }
   class Order <<entity>> {
     -orderId : Long

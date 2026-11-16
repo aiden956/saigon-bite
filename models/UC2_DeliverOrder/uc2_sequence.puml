@@ -49,11 +49,13 @@ alt delivered
   activate DC
   DC -> DR : findByIdForUpdate(deliveryId)
   DR --> DC : delivery
+  DC -> D : assertAssignee(shipperId)
+  note right of DC : shipperId comes from the authenticated\nsession, never from the request body.\nAnother shipper is refused here, even on a retry.
   alt delivery.state = Delivered (repeated confirmation)
     DC --> V : existing DeliveryOutcome (nothing recorded twice)
   else
   DC -> D : deliver(shipperId, now)
-  D -> D : assertAssignee(shipperId);\nassert state = PickedUp
+  D -> D : assert state = PickedUp
   D -> O : markDelivered(now)
   opt payment is CashPayment
     DC -> O : getPayment().recordCollection(cash)
@@ -73,11 +75,12 @@ else failed
   activate DC
   DC -> DR : findByIdForUpdate(deliveryId)
   DR --> DC : delivery
+  DC -> D : assertAssignee(shipperId)
   alt delivery.state = Failed (repeated report)
     DC --> V : existing DeliveryOutcome
   else
   DC -> D : fail(shipperId, reason, now)
-  D -> D : assertAssignee(shipperId);\nassert state = PickedUp
+  D -> D : assert state = PickedUp
   D -> O : markFailed(now)
   DC -> CR : save(Complaint.system(order, DeliveryFailure))
   DC -> DR : save(delivery)
