@@ -16,8 +16,8 @@ package "Controller" {
     +listReadyOrders(shipperId : Long) : List<ReadyOrderRow>
     +claimOrder(orderId : Long, shipperId : Long) : DeliveryInfo
     +confirmPickup(deliveryId : Long, shipperId : Long) : DeliveryInfo
-    +confirmDelivery(deliveryId : Long, cash : Long) : DeliveryOutcome
-    +reportFailure(deliveryId : Long, reason : FailureReason, note : String) : DeliveryOutcome
+    +confirmDelivery(deliveryId : Long, shipperId : Long, cash : Long) : DeliveryOutcome
+    +reportFailure(deliveryId : Long, shipperId : Long, reason : FailureReason, note : String) : DeliveryOutcome
   }
 }
 package "Domain" {

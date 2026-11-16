@@ -20,10 +20,10 @@ Shipper -> System : confirmPickup(deliveryId, shipperId)
 System --> Shipper : state PickedUp, pickedUpAt, delivery address
 
 alt customer received the food
-  Shipper -> System : confirmDelivery(deliveryId, cashCollected)
+  Shipper -> System : confirmDelivery(deliveryId, shipperId, cashCollected)
   System --> Shipper : state Delivered, receiptNo, discrepancy flag
 else delivery failed
-  Shipper -> System : reportFailure(deliveryId, reasonCode, note)
+  Shipper -> System : reportFailure(deliveryId, shipperId, reasonCode, note)
   System --> Shipper : state Failed, reviewId
 end
 @enduml

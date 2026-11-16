@@ -6,13 +6,14 @@ hide empty description
 
 [*] --> Claimed : claimOrder [order Ready and\nno active delivery] / assign shipper
 Claimed --> PickedUp : confirmPickup [shipper is assignee]\n/ order.markPickedUp()
-PickedUp --> Delivered : confirmDelivery(cash)\n/ order.markDelivered(), issue receipt
-PickedUp --> Failed : reportFailure(reason)\n/ order.markFailed(), open review
+PickedUp --> Delivered : confirmDelivery(cash) [shipper is assignee]\n/ order.markDelivered(), issue receipt
+PickedUp --> Failed : reportFailure(reason) [shipper is assignee]\n/ order.markFailed(), open review
 state Delivered {
   [*] --> CashChecked
-  CashChecked : entry / compare cash with amount due
-  CashChecked --> Settled : [online, or cash = due]\n/ payment Collected
-  CashChecked --> Discrepancy : [cash <> due]\n/ open CashDiscrepancy review
+  CashChecked : entry / read the payment type
+  CashChecked --> Settled : [online]\n/ payment stays Paid
+  CashChecked --> Settled : [COD and cash = due]\n/ payment Collected
+  CashChecked --> Discrepancy : [COD and cash <> due]\n/ payment Discrepancy,\nopen CashDiscrepancy review
 }
 Delivered --> [*]
 Failed --> [*]

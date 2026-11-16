@@ -80,8 +80,8 @@ class Delivery <<entity>> {
   -claimedAt, pickedUpAt, outcomeAt : LocalDateTime
   +{static} claim(o : Order, s : Shipper) : Delivery
   +pickUp(shipperId : Long) : void
-  +deliver(at) : void
-  +fail(r : FailureReason, at) : void
+  +deliver(shipperId, at) : void
+  +fail(shipperId, r : FailureReason, at) : void
 }
 class Shipper <<entity>>
 class Complaint <<entity>> {

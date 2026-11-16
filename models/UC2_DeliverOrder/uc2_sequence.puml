@@ -45,9 +45,15 @@ deactivate DC
 == outcome ==
 alt delivered
   S -> V : enter cash, press "Delivered"
-  V -> DC : confirmDelivery(deliveryId, cash)
+  V -> DC : confirmDelivery(deliveryId, shipperId, cash)
   activate DC
-  DC -> D : deliver(now)
+  DC -> DR : findByIdForUpdate(deliveryId)
+  DR --> DC : delivery
+  alt delivery.state = Delivered (repeated confirmation)
+    DC --> V : existing DeliveryOutcome (nothing recorded twice)
+  else
+  DC -> D : deliver(shipperId, now)
+  D -> D : assertAssignee(shipperId);\nassert state = PickedUp
   D -> O : markDelivered(now)
   opt payment is CashPayment
     DC -> O : getPayment().recordCollection(cash)
@@ -59,16 +65,24 @@ alt delivered
   end
   DC -> DR : save(delivery)
   DC --> V : DeliveryOutcome(Delivered, receiptNo, discrepancy)
+  end
   deactivate DC
 else failed
   S -> V : choose reason, press "Failed"
-  V -> DC : reportFailure(deliveryId, reason, note)
+  V -> DC : reportFailure(deliveryId, shipperId, reason, note)
   activate DC
-  DC -> D : fail(reason, now)
+  DC -> DR : findByIdForUpdate(deliveryId)
+  DR --> DC : delivery
+  alt delivery.state = Failed (repeated report)
+    DC --> V : existing DeliveryOutcome
+  else
+  DC -> D : fail(shipperId, reason, now)
+  D -> D : assertAssignee(shipperId);\nassert state = PickedUp
   D -> O : markFailed(now)
   DC -> CR : save(Complaint.system(order, DeliveryFailure))
   DC -> DR : save(delivery)
   DC --> V : DeliveryOutcome(Failed, reviewId)
+  end
   deactivate DC
 end
 note over DC, DR : Each system operation runs in one transaction;\nrows are locked FOR UPDATE (NFR5).

@@ -17,8 +17,8 @@ package "Controller" {
     +listReadyOrders(shipperId : Long) : List<ReadyOrderRow>
     +claimOrder(orderId : Long, shipperId : Long) : DeliveryInfo
     +confirmPickup(deliveryId : Long, shipperId : Long) : DeliveryInfo
-    +confirmDelivery(deliveryId : Long, cash : Long) : DeliveryOutcome
-    +reportFailure(deliveryId : Long, reason : FailureReason, note : String) : DeliveryOutcome
+    +confirmDelivery(deliveryId : Long, shipperId : Long, cash : Long) : DeliveryOutcome
+    +reportFailure(deliveryId : Long, shipperId : Long, reason : FailureReason, note : String) : DeliveryOutcome
   }
 }
 package "Domain" {
@@ -31,8 +31,8 @@ package "Domain" {
     -failureReason : FailureReason
     +{static} claim(o : Order, s : Shipper) : Delivery
     +pickUp(shipperId : Long) : void
-    +deliver(at : LocalDateTime) : void
-    +fail(r : FailureReason, at : LocalDateTime) : void
+    +deliver(shipperId : Long, at : LocalDateTime) : void
+    +fail(shipperId : Long, r : FailureReason, at : LocalDateTime) : void
     -assertAssignee(shipperId : Long) : void
   }
   class Order <<entity>> {
