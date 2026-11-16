@@ -27,7 +27,9 @@ note bottom of Cash
   every capture (Paid, RefundPending,
   Refunded) and every cash collection
   (Collected, Discrepancy: collectedAmount);
-  net = gross - refunds completed in the period.
+  net = gross - refunds completed in the period
+  (an order captured and fully refunded inside
+  the same period nets to 0).
   Due (and any Discrepancy shortfall) is
   outstanding COD, never sales.
 end note

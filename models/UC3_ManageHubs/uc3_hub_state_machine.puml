@@ -13,9 +13,12 @@ state Active {
   Eval --> Busy : [load >= capacity]
   Quiet : quiet incentive offered
   Busy : blocks new orders
-  Quiet --> Eval : loadChanged / capacityChanged
-  Normal --> Eval : loadChanged / capacityChanged
-  Busy --> Eval : loadChanged / capacityChanged
+  Quiet --> Eval : loadChanged
+  Quiet --> Eval : capacityChanged
+  Normal --> Eval : loadChanged
+  Normal --> Eval : capacityChanged
+  Busy --> Eval : loadChanged
+  Busy --> Eval : capacityChanged
 }
 Active : updateHub(changes) [valid] / save;\nraise capacityChanged
 Active --> Paused : setHubStatus(Paused)
