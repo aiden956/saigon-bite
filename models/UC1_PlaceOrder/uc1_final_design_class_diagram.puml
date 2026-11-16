@@ -102,7 +102,7 @@ package "Data access" {
   interface OrderRepository {
     +findByIdempotencyKey(key : String) : Optional<Order>
     +countActiveByHub(hubId : Long) : int
-    +save(o : Order) : Order
+    +saveAndFlush(o : Order) : Order
   }
   interface HubRepository {
     +findActiveWithin(addressId : Long, maxKm : BigDecimal) : List<Hub>
@@ -120,6 +120,7 @@ package "Data access" {
   interface PaymentGateway {
     +capture(key : String, amount : long, m : PaymentMethod) : CaptureResult
   }
+  note bottom of PaymentGateway : Idempotent per key: same key + amount returns\nthe first result; same key, other amount is rejected.
   class MockPaymentGateway
 }
 CheckoutView --> PlaceOrderController

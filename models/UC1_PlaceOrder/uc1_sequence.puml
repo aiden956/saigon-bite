@@ -46,6 +46,7 @@ else new submission
     opt paymentMethod is online
       PC -> PG : capture(key, quote.total, method)
       PG --> PC : result
+      note right of PG : Gateway contract: idempotent per key.\nSame key + same amount returns the first\nresult (no second charge); same key with a\ndifferent amount is rejected.
     end
     alt capture failed
       PC --> V : PaymentFailed (nothing stored)
@@ -57,13 +58,17 @@ else new submission
       opt voucher applied
         PC -> PC : voucher.recordUse()
       end
-      PC -> OR : save(order)
-      alt unique key violation on idempotencyKey (backstop)
-        PC -> OR : findByIdempotencyKey(cmd.key)
+      PC -> OR : saveAndFlush(order)
+      alt insert and commit succeed
+        PC --> V : OrderConfirmation(orderId, PendingKitchen, total)
+        V --> C : show order ID, state, amount
+      else unique violation on idempotencyKey (backstop, at flush or commit)
+        PC -> PC : rollback the failed transaction
+        PC -> OR : findByIdempotencyKey(cmd.key)\nin a new read-only transaction
+        OR --> PC : existing : Order
         PC --> V : OrderConfirmation(existing)
+        V --> C : show the existing order
       end
-      PC --> V : OrderConfirmation(orderId, PendingKitchen, total)
-      V --> C : show order ID, state, amount
     end
   end
 end
