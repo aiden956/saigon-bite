@@ -1,0 +1,67 @@
+@startuml uc1_sequence
+!include ../style.iuml
+title UC1 Place an order: Design Sequence Diagram (confirmOrder)
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide footbox
+autonumber
+actor ":Customer" as C
+boundary ":CheckoutView" as V
+control ":PlaceOrderController" as PC
+participant ":OrderRepository" as OR
+participant ":HubRepository" as HR
+participant ":HubMenuItemRepository" as HMR
+participant ":VoucherRepository" as VR
+participant ":DistanceProvider" as DP
+participant ":PricingPolicy" as PP
+participant ":PaymentGateway" as PG
+
+C -> V : press "Confirm order"
+V -> PC : confirmOrder(cmd)
+activate PC
+PC -> OR : findByIdempotencyKey(cmd.key)
+OR --> PC : existing : Order?
+alt existing order found (double submit)
+  PC --> V : OrderConfirmation(existing)
+else new submission
+  PC -> HR : findByIdForUpdate(cmd.hubId)
+  HR --> PC : hub : Hub
+  PC -> OR : countActiveByHub(hubId)
+  OR --> PC : activeOrders
+  PC -> PC : hub.acceptsNewOrder(activeOrders)
+  PC -> HMR : findByHubAndItems(hubId, itemIds)
+  HMR --> PC : hubItems : List<HubMenuItem>
+  PC -> DP : distanceKm(hubId, addressId)
+  DP --> PC : km
+  opt voucherCode present
+    PC -> VR : findByCodeForUpdate(code)
+    VR --> PC : voucher : Voucher
+  end
+  PC -> PP : quote(hubItems, lines, km, voucher, hubLoad)
+  PP --> PC : quote : PriceQuote
+  alt any check fails or quote.total <> cmd.shownTotal
+    PC --> V : reasons / new price
+    V --> C : show reason, keep details
+  else all checks pass
+    opt paymentMethod is online
+      PC -> PG : capture(key, quote.total, method)
+      PG --> PC : result
+    end
+    alt capture failed
+      PC --> V : PaymentFailed (nothing stored)
+    else COD, or capture succeeded
+      create entity ":Order" as O
+      PC -> O : <<create>> Order.place(customer, hub, address, quote, key)
+      O -> O : addLine(item, qty) for each line
+      O -> O : attachPayment(Cash: Due | Online: Paid)
+      opt voucher applied
+        PC -> PC : voucher.recordUse()
+      end
+      PC -> OR : save(order)
+      PC --> V : OrderConfirmation(orderId, PendingKitchen, total)
+      V --> C : show order ID, state, amount
+    end
+  end
+end
+deactivate PC
+note over PC, OR : One database transaction (NFR5);\nhub row and voucher row locked FOR UPDATE.
+@enduml

@@ -1,0 +1,119 @@
+@startuml uc1_design_class_diagram
+!include ../style.iuml
+title UC1 Place an order: Design Class Diagram (first cut, four layers)
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty members
+left to right direction
+package "View" {
+  class CheckoutView <<boundary>> {
+    -selectedAddressId : Long
+    -selectedHubId : Long
+    -cart : List<CartLine>
+    -voucherCode : String
+    -paymentMethod : PaymentMethod
+  }
+}
+package "Controller" {
+  class PlaceOrderController <<control>> {
+    +listEligibleHubs(addressId : Long) : List<HubOption>
+    +getHubMenu(hubId : Long) : HubMenu
+    +priceOrder(draft : OrderDraft) : PriceQuote
+    +confirmOrder(cmd : ConfirmOrderCommand) : OrderConfirmation
+  }
+}
+package "Domain" {
+  class Order <<entity>> {
+    -orderId : Long
+    -idempotencyKey : String
+    -state : OrderState
+    -placedAt : LocalDateTime
+    -distanceKm : BigDecimal
+    -foodSubtotal : long
+    -deliveryFee : long
+    -discountAmount : long
+    -discountSource : DiscountSource
+    -totalDue : long
+  }
+  class OrderLine <<entity>> {
+    -quantity : int
+    -itemNameSnapshot : String
+    -unitPriceSnapshot : long
+    -lineTotal : long
+  }
+  class Hub <<entity>> {
+    -hubId : Long
+    -name : String
+    -maxActiveOrders : int
+    -status : HubStatus
+  }
+  class HubMenuItem <<entity>> {
+    -available : boolean
+  }
+  class MenuItem <<entity>> {
+    -itemId : Long
+    -nameVi : String
+    -nameEn : String
+    -price : long
+  }
+  class Voucher <<entity>> {
+    -code : String
+    -discountType : DiscountType
+    -discountValue : long
+    -maxDiscount : long
+    -minSubtotal : long
+    -usageLimit : int
+    -usedCount : int
+  }
+  class Customer <<entity>> {
+    -accountId : Long
+    -customerType : CustomerType
+  }
+  class DeliveryAddress <<entity>> {
+    -addressId : Long
+    -addressText : String
+  }
+  abstract class Payment <<entity>> {
+    -amount : long
+    -status : PaymentStatus
+  }
+  class CashPayment <<entity>>
+  class OnlinePayment <<entity>> {
+    -method : PaymentMethod
+    -providerReference : String
+  }
+  class PricingPolicy <<service>> {
+    -baseFee : long
+    -perKmFee : long
+    -maxDistanceKm : BigDecimal
+  }
+}
+package "Data access" {
+  interface OrderRepository
+  interface HubRepository
+  interface HubMenuItemRepository
+  interface VoucherRepository
+  interface DeliveryAddressRepository
+  interface DistanceProvider
+  interface PaymentGateway
+}
+CheckoutView ..> PlaceOrderController
+PlaceOrderController ..> PricingPolicy
+PlaceOrderController ..> OrderRepository
+PlaceOrderController ..> HubRepository
+PlaceOrderController ..> HubMenuItemRepository
+PlaceOrderController ..> VoucherRepository
+PlaceOrderController ..> DeliveryAddressRepository
+PlaceOrderController ..> DistanceProvider
+PlaceOrderController ..> PaymentGateway
+Order "1" *-- "1..*" OrderLine
+OrderLine "0..*" --> "1" MenuItem
+Order "0..*" --> "1" Hub
+Order "0..*" --> "1" Customer
+Order "0..*" --> "1" DeliveryAddress
+Order "0..*" --> "0..1" Voucher
+Order "1" --> "1" Payment
+Payment <|-- CashPayment
+Payment <|-- OnlinePayment
+Hub "1" *-- "0..*" HubMenuItem
+HubMenuItem "0..*" --> "1" MenuItem
+@enduml

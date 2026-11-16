@@ -1,0 +1,143 @@
+@startuml uc1_final_design_class_diagram
+!include ../style.iuml
+title UC1 Place an order: Final Design Class Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty members
+left to right direction
+package "View" {
+  class CheckoutView <<boundary>> {
+    +showHubs(hubs : List<HubOption>) : void
+    +showMenu(menu : HubMenu) : void
+    +showQuote(quote : PriceQuote) : void
+    +showConfirmation(c : OrderConfirmation) : void
+    +showErrors(reasons : List<String>) : void
+  }
+}
+package "Controller" {
+  class PlaceOrderController <<control>> {
+    +listEligibleHubs(addressId : Long) : List<HubOption>
+    +getHubMenu(hubId : Long) : HubMenu
+    +priceOrder(draft : OrderDraft) : PriceQuote
+    +confirmOrder(cmd : ConfirmOrderCommand) : OrderConfirmation
+    -validate(hub : Hub, items : List<HubMenuItem>, km : BigDecimal) : List<String>
+  }
+}
+package "Domain" {
+  class Order <<entity>> {
+    -orderId : Long
+    -idempotencyKey : String
+    -state : OrderState
+    -placedAt : LocalDateTime
+    -distanceKm : BigDecimal
+    -foodSubtotal : long
+    -deliveryFee : long
+    -discountAmount : long
+    -discountSource : DiscountSource
+    -totalDue : long
+    +{static} place(c : Customer, h : Hub, a : DeliveryAddress, q : PriceQuote, key : String) : Order
+    +addLine(item : MenuItem, qty : int) : void
+    +attachPayment(p : Payment) : void
+    +getState() : OrderState
+  }
+  class OrderLine <<entity>> {
+    -quantity : int
+    -itemNameSnapshot : String
+    -unitPriceSnapshot : long
+    -lineTotal : long
+  }
+  class Hub <<entity>> {
+    -hubId : Long
+    -maxActiveOrders : int
+    -status : HubStatus
+    +acceptsNewOrder(activeOrders : int) : boolean
+    +isQuiet(activeOrders : int) : boolean
+  }
+  class HubMenuItem <<entity>> {
+    -available : boolean
+    +isAvailable() : boolean
+  }
+  class MenuItem <<entity>> {
+    -itemId : Long
+    -nameVi : String
+    -nameEn : String
+    -price : long
+  }
+  class Voucher <<entity>> {
+    -code : String
+    -usageLimit : int
+    -usedCount : int
+    +isValidFor(subtotal : long, on : LocalDate) : boolean
+    +discountFor(subtotal : long) : long
+    +recordUse() : void
+  }
+  class PricingPolicy <<service>> {
+    -baseFee : long
+    -perKmFee : long
+    -maxDistanceKm : BigDecimal
+    -quietRate : BigDecimal
+    -quietCap : long
+    +deliveryFee(km : BigDecimal) : long
+    +quote(items : List<HubMenuItem>, lines : List<LineRequest>, km : BigDecimal, v : Voucher, quiet : boolean) : PriceQuote
+  }
+  class PriceQuote <<value>> {
+    +foodSubtotal : long
+    +deliveryFee : long
+    +discount : long
+    +discountSource : DiscountSource
+    +total : long
+  }
+  abstract class Payment <<entity>> {
+    -amount : long
+    -status : PaymentStatus
+  }
+  class CashPayment <<entity>> {
+    +{static} due(amount : long) : CashPayment
+  }
+  class OnlinePayment <<entity>> {
+    -providerReference : String
+    +{static} paid(amount : long, ref : String) : OnlinePayment
+  }
+}
+package "Data access" {
+  interface OrderRepository {
+    +findByIdempotencyKey(key : String) : Optional<Order>
+    +countActiveByHub(hubId : Long) : int
+    +save(o : Order) : Order
+  }
+  interface HubRepository {
+    +findActiveWithin(addressId : Long, maxKm : BigDecimal) : List<Hub>
+    +findByIdForUpdate(id : Long) : Hub
+  }
+  interface HubMenuItemRepository {
+    +findByHubAndItems(hubId : Long, itemIds : List<Long>) : List<HubMenuItem>
+  }
+  interface VoucherRepository {
+    +findByCodeForUpdate(code : String) : Optional<Voucher>
+  }
+  interface DistanceProvider {
+    +distanceKm(hubId : Long, addressId : Long) : BigDecimal
+  }
+  interface PaymentGateway {
+    +capture(key : String, amount : long, m : PaymentMethod) : CaptureResult
+  }
+  class MockPaymentGateway
+}
+CheckoutView --> PlaceOrderController
+PlaceOrderController --> OrderRepository
+PlaceOrderController --> HubRepository
+PlaceOrderController --> HubMenuItemRepository
+PlaceOrderController --> VoucherRepository
+PlaceOrderController --> DistanceProvider
+PlaceOrderController --> PaymentGateway
+PlaceOrderController --> PricingPolicy
+PricingPolicy ..> PriceQuote : creates
+PaymentGateway <|.. MockPaymentGateway
+Order "1" *--> "1..*" OrderLine
+OrderLine --> "1" MenuItem
+Order --> "1" Hub
+Order --> "0..1" Voucher
+Order "1" --> "1" Payment
+Payment <|-- CashPayment
+Payment <|-- OnlinePayment
+HubMenuItem --> "1" MenuItem
+@enduml
