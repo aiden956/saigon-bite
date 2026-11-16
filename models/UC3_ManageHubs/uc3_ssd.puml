@@ -1,0 +1,30 @@
+@startuml uc3_ssd
+!include ../style.iuml
+title UC3 Manage hubs and kitchen capacity: System Sequence Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide footbox
+actor ":Admin" as Admin
+participant ":OFDH System" as System
+
+Admin -> System : listHubs(statusFilter)
+System --> Admin : hubs (hubId, name, status, capacity, activeOrders)
+
+opt create
+  Admin -> System : createHub(name, district, address, capacity,\nopeningTime, closingTime, brandIds)
+  System --> Admin : hubId, status Active, or validation errors
+end
+opt view and edit
+  Admin -> System : getHub(hubId)
+  System --> Admin : hub settings, brands, active orders
+  Admin -> System : updateHub(hubId, changes)
+  System --> Admin : saved hub, warnings (e.g. Busy until drained)
+end
+opt pause or resume
+  Admin -> System : setHubStatus(hubId, Paused | Active)
+  System --> Admin : new status
+end
+opt archive
+  Admin -> System : archiveHub(hubId)
+  System --> Admin : status Archived, or refusal (open orders)
+end
+@enduml

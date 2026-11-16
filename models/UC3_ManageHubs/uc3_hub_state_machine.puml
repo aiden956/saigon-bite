@@ -1,0 +1,29 @@
+@startuml uc3_hub_state_machine
+!include ../style.iuml
+title UC3 Manage hubs and kitchen capacity: Hub State Machine
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty description
+
+[*] --> Active : createHub [valid settings]
+state Active {
+  [*] --> Quiet
+  Quiet : active orders < 30% of capacity\n(quiet incentive offered)
+  Normal : 30% <= active orders < capacity
+  Busy : active orders >= capacity\n(blocks new orders)
+  Quiet --> Normal : order accepted [load >= 30%]
+  Normal --> Quiet : order ready/closed [load < 30%]
+  Normal --> Busy : order accepted [load = capacity]
+  Busy --> Normal : order ready/closed [load < capacity]
+  Normal --> Busy : updateHub [capacity <= load]
+}
+Active --> Active : updateHub(changes) [valid]
+Active --> Paused : setHubStatus(Paused)
+Paused --> Active : setHubStatus(Active)
+Paused --> Archived : archiveHub [no open orders]
+Active --> Archived : archiveHub [no open orders]
+Archived --> [*]
+note right of Archived
+  Takes no new orders, never deleted:
+  kept in historical reports (A-10).
+end note
+@enduml

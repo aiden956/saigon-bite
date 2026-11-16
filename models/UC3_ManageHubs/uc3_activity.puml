@@ -1,0 +1,44 @@
+@startuml uc3_activity
+!include ../style.iuml
+title UC3 Manage hubs and kitchen capacity: Activity Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+
+|Admin|
+start
+:Open hub management;
+|System|
+:List hubs with status, capacity\nand current active orders;
+|Admin|
+switch (Choose an action)
+case (Create)
+  :Enter name, district, address,\ncapacity, opening hours, brands;
+  |System|
+  repeat
+    :Validate: unique name, capacity > 0,\nopening < closing, at least one brand;
+  repeat while (Valid?) is (no: show errors) not (yes)
+  :Save the hub as Active;
+case (View / edit)
+  |Admin|
+  :Select a hub and change settings;
+  |System|
+  :Validate the same rules;
+  if (New capacity < active orders?) then (yes)
+    :Warn that the hub will be Busy\nuntil orders drain (A-16);
+  endif
+  :Save the changes with updatedBy and updatedAt;
+case (Pause / resume)
+  |System|
+  :Set status Paused (no new orders)\nor back to Active;
+case (Archive)
+  |System|
+  if (Hub has open orders?) then (yes)
+    :Refuse; suggest pausing first (A-15);
+    stop
+  else (no)
+    :Set status Archived, record archivedAt;\nkeep history for reports;
+  endif
+endswitch
+|Admin|
+:See the updated hub list;
+stop
+@enduml
