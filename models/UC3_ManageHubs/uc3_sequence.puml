@@ -1,0 +1,63 @@
+@startuml uc3_sequence
+!include ../style.iuml
+title UC3 Manage hubs and kitchen capacity: Design Sequence Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide footbox
+autonumber
+actor ":Admin" as A
+boundary ":HubFormView" as V
+control ":HubAdminController" as HC
+participant ":HubRepository" as HR
+participant ":BrandRepository" as BR
+participant ":OrderRepository" as OR
+
+== create ==
+A -> V : fill the form, press "Save"
+V -> HC : createHub(form)
+activate HC
+HC -> HR : existsByNameIgnoreCase(form.name)
+HR --> HC : false
+HC -> BR : findAllActiveById(form.brandIds)
+BR --> HC : brands
+create entity ":Hub" as H
+HC -> H : <<create>> Hub.create(form, brands, adminId)
+H -> H : validate() : capacity > 0,\nopening < closing, >= 1 brand
+alt invalid
+  HC --> V : errors (nothing saved)
+else valid
+  HC -> HR : save(hub)
+  HC --> V : HubDetail(Active)
+end
+deactivate HC
+
+== edit ==
+A -> V : change settings, press "Save"
+V -> HC : updateHub(hubId, form)
+activate HC
+HC -> HR : findById(hubId)
+HR --> HC : hub
+HC -> H : updateSettings(form, brands, adminId)
+HC -> OR : countActiveByHub(hubId)
+OR --> HC : active
+opt form.capacity <= active
+  HC -> HC : add warning "Busy until orders drain"
+end
+HC -> HR : save(hub)
+HC --> V : HubDetail + warnings
+deactivate HC
+
+== archive ==
+A -> V : press "Archive"
+V -> HC : archiveHub(hubId)
+activate HC
+HC -> OR : countOpenByHub(hubId)
+OR --> HC : open
+alt open > 0
+  HC --> V : refused: pause the hub and wait (A-15)
+else
+  HC -> H : archive(adminId, now)
+  HC -> HR : save(hub)
+  HC --> V : HubDetail(Archived)
+end
+deactivate HC
+@enduml

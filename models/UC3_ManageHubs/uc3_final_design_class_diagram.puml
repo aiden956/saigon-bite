@@ -1,0 +1,87 @@
+@startuml uc3_final_design_class_diagram
+!include ../style.iuml
+title UC3 Manage hubs and kitchen capacity: Final Design Class Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty members
+package "View" {
+  class HubListView <<boundary>> {
+    +showHubs(rows : List<HubRow>) : void
+  }
+  class HubFormView <<boundary>> {
+    +showHub(d : HubDetail) : void
+    +showErrors(errors : List<String>) : void
+    +showWarnings(w : List<String>) : void
+  }
+}
+package "Controller" {
+  class HubAdminController <<control>> {
+    +listHubs(status : HubStatus) : List<HubRow>
+    +createHub(form : HubForm) : HubDetail
+    +getHub(hubId : Long) : HubDetail
+    +updateHub(hubId : Long, form : HubForm) : HubDetail
+    +setHubStatus(hubId : Long, s : HubStatus) : HubDetail
+    +archiveHub(hubId : Long) : HubDetail
+  }
+}
+package "Domain" {
+  class Hub <<entity>> {
+    -hubId : Long
+    -name : String
+    -district : String
+    -addressText : String
+    -maxActiveOrders : int
+    -openingTime : LocalTime
+    -closingTime : LocalTime
+    -status : HubStatus
+    -updatedBy : Long
+    -updatedAt : LocalDateTime
+    -archivedAt : LocalDateTime
+    +{static} create(f : HubForm, brands : List<Brand>, adminId : Long) : Hub
+    +validate() : List<String>
+    +updateSettings(f : HubForm, brands : List<Brand>, adminId : Long) : void
+    +pause() : void
+    +resume() : void
+    +archive(adminId : Long, at : LocalDateTime) : void
+    +acceptsNewOrder(activeOrders : int) : boolean
+    +loadBand(activeOrders : int) : LoadBand
+  }
+  class Brand <<entity>> {
+    -brandId : Long
+    -name : String
+    -status : RecordStatus
+  }
+  enum HubStatus {
+    Active
+    Paused
+    Archived
+  }
+  enum LoadBand {
+    Quiet
+    Normal
+    Busy
+  }
+}
+package "Data access" {
+  interface HubRepository {
+    +findByStatus(s : HubStatus) : List<Hub>
+    +findById(id : Long) : Hub
+    +existsByNameIgnoreCase(name : String) : boolean
+    +save(h : Hub) : Hub
+  }
+  interface BrandRepository {
+    +findAllActiveById(ids : List<Long>) : List<Brand>
+  }
+  interface OrderRepository {
+    +countActiveByHub(hubId : Long) : int
+    +countOpenByHub(hubId : Long) : int
+  }
+}
+HubListView --> HubAdminController
+HubFormView --> HubAdminController
+HubAdminController --> HubRepository
+HubAdminController --> BrandRepository
+HubAdminController --> OrderRepository
+Hub "1..*" --> "1..*" Brand
+Hub ..> HubStatus
+Hub ..> LoadBand
+@enduml

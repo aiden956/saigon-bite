@@ -1,0 +1,65 @@
+@startuml uc3_design_class_diagram
+!include ../style.iuml
+title UC3 Manage hubs and kitchen capacity: Design Class Diagram (first cut, four layers)
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty members
+package "View" {
+  class HubListView <<boundary>> {
+    -statusFilter : HubStatus
+    -rows : List<HubRow>
+  }
+  class HubFormView <<boundary>> {
+    -form : HubForm
+    -errors : List<String>
+  }
+}
+package "Controller" {
+  class HubAdminController <<control>> {
+    +listHubs(status : HubStatus) : List<HubRow>
+    +createHub(form : HubForm) : HubDetail
+    +getHub(hubId : Long) : HubDetail
+    +updateHub(hubId : Long, form : HubForm) : HubDetail
+    +setHubStatus(hubId : Long, s : HubStatus) : HubDetail
+    +archiveHub(hubId : Long) : HubDetail
+  }
+}
+package "Domain" {
+  class Hub <<entity>> {
+    -hubId : Long
+    -name : String
+    -district : String
+    -addressText : String
+    -fixtureLatitude : BigDecimal
+    -fixtureLongitude : BigDecimal
+    -maxActiveOrders : int
+    -openingTime : LocalTime
+    -closingTime : LocalTime
+    -status : HubStatus
+    -updatedBy : Long
+    -updatedAt : LocalDateTime
+    -archivedAt : LocalDateTime
+  }
+  class Brand <<entity>> {
+    -brandId : Long
+    -name : String
+    -status : RecordStatus
+  }
+  enum HubStatus {
+    Active
+    Paused
+    Archived
+  }
+}
+package "Data access" {
+  interface HubRepository
+  interface BrandRepository
+  interface OrderRepository
+}
+HubListView ..> HubAdminController
+HubFormView ..> HubAdminController
+HubAdminController ..> HubRepository
+HubAdminController ..> BrandRepository
+HubAdminController ..> OrderRepository
+Hub "1..*" --> "1..*" Brand : cooks for
+Hub ..> HubStatus
+@enduml
