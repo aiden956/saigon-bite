@@ -1,0 +1,27 @@
+@startuml uc4_ssd
+!include ../style.iuml
+title UC4 Produce management reports: System Sequence Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide footbox
+actor ":Manager" as Manager
+participant ":OFDH System" as System
+
+Manager -> System : getReportOptions()
+System --> Manager : report types, hubs (incl. archived), default period
+
+loop until the filters are valid and the manager is satisfied
+  Manager -> System : generateReport(type, hubIds, fromDate, toDate)
+  alt valid filters and data found
+    System --> Manager : rows, totals, chart data
+  else valid filters, no data
+    System --> Manager : "No data for this period"
+  else invalid filters
+    System --> Manager : validation message
+  end
+end
+
+opt export
+  Manager -> System : exportReport(type, hubIds, fromDate, toDate)
+  System --> Manager : CSV file
+end
+@enduml

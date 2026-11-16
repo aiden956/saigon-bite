@@ -1,0 +1,39 @@
+@startuml uc4_activity
+!include ../style.iuml
+title UC4 Produce management reports: Activity Diagram
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+
+|Manager|
+start
+:Open reports;
+|System|
+:Show report types and filters\n(default: all hubs, last 7 days);
+repeat
+  |Manager|
+  :Choose report type, hubs and period;
+  |System|
+  :Validate the period\n(from <= to, at most 92 days, not in the future);
+repeat while (Filters valid?) is (no: show the problem) not (yes)
+|System|
+switch (Report type?)
+case (Sales)
+  :Sum Paid and Collected payments\nless completed refunds, per hub and brand;
+case (Hub workload)
+  :Count accepted orders per hub and hour,\npeak load vs capacity, busy minutes;
+case (Delivery performance)
+  :Average and 90th percentile pickup-to-outcome time,\nfailure rate and reasons, open COD discrepancies;
+endswitch
+if (Any records in the period?) then (no)
+  :Show "No data for this period"\n(no zero totals);
+else (yes)
+  :Show the table, the chart and the totals;
+  |Manager|
+  if (Export?) then (yes)
+    |System|
+    :Produce a CSV file with the same figures;
+  endif
+endif
+|Manager|
+:Read and compare the hubs;
+stop
+@enduml

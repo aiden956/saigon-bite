@@ -1,0 +1,30 @@
+@startuml uc4_payment_state_machine
+!include ../style.iuml
+title UC4 Produce management reports: Payment State Machine (what the sales report counts)
+footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
+hide empty description
+
+state "CashPayment" as Cash {
+  [*] --> Due : confirmOrder [COD] (UC1)
+  Due --> Collected : confirmDelivery [cash = due] (UC2)
+  Due --> Discrepancy : confirmDelivery [cash <> due] (UC2)
+  Discrepancy --> Collected : office settles (S3)
+  Due --> Void : order Cancelled/Rejected/Failed (S1, S3, UC2)
+}
+state "OnlinePayment" as Online {
+  [*] --> Paid : capture succeeded (UC1)
+  Paid --> RefundPending : order Cancelled/Rejected,\nor refund approved (S3)
+  RefundPending --> Refunded : provider confirms (S3)
+}
+Collected --> [*]
+Void --> [*]
+Paid --> [*]
+Refunded --> [*]
+
+note bottom of Cash
+  Sales report (UC4) = Collected + Paid
+  minus Refunded amounts. Due and
+  Discrepancy are shown as outstanding
+  COD, never as sales (A-14).
+end note
+@enduml
