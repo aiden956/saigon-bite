@@ -1,6 +1,6 @@
 @startuml uc4_payment_state_machine
 !include ../style.iuml
-title UC4 Produce management reports: Payment State Machine (what the sales report counts)
+title UC4 Produce management reports: Payment State Machine (how the sales report counts money)
 footer Author: 523H0009 (Lê Duy Hải Đăng)  ·  drafted with AI assistance (Claude), Nov 2026
 hide empty description
 
@@ -22,9 +22,13 @@ Paid --> [*]
 Refunded --> [*]
 
 note bottom of Cash
-  Sales report (UC4) = Collected + Paid
-  minus Refunded amounts. Due and
-  Discrepancy are shown as outstanding
-  COD, never as sales (A-14).
+  Sales report (UC4), A-14:
+  gross = money received in the period:
+  every capture (Paid, RefundPending,
+  Refunded) and every cash collection
+  (Collected, Discrepancy: collectedAmount);
+  net = gross - refunds completed in the period.
+  Due (and any Discrepancy shortfall) is
+  outstanding COD, never sales.
 end note
 @enduml

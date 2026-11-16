@@ -17,7 +17,7 @@ package "Controller" {
   class ReportController <<control>> {
     +getReportOptions() : ReportOptions
     +generateReport(c : ReportCriteria) : Report
-    +exportReport(c : ReportCriteria) : byte[]
+    +exportReport(shown : Report) : byte[]
   }
 }
 package "Domain" {

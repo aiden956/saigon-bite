@@ -21,7 +21,7 @@ else valid
   RC -> RB : build(criteria)
   activate RB
   alt type = Sales
-    RB -> Q : sumPayments(hubIds, from, to)\n[Paid, Collected]
+    RB -> Q : sumReceivedPayments(hubIds, from, to)\n[captured or collected in period,\nwhatever the current status]
     Q --> RB : rows
     RB -> Q : sumCompletedRefunds(hubIds, from, to)
     Q --> RB : refunds
@@ -48,10 +48,9 @@ deactivate RC
 
 opt export
   M -> V : press "Export CSV"
-  V -> RC : exportReport(criteria)
-  RC -> RB : build(criteria)
-  RB --> RC : report
-  RC -> X : toCsv(report)
+  V -> RC : exportReport(shownReport)
+  note right of V : The view keeps the Report it is showing\n(session scope); export never re-queries,\nso the file equals the screen (PC5).
+  RC -> X : toCsv(shownReport)
   X --> RC : bytes
   RC --> V : file download
 end

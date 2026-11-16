@@ -10,6 +10,7 @@ package "View" {
     +showReport(r : Report) : void
     +showEmpty(msg : String) : void
     +showError(msg : String) : void
+    +getShownReport() : Report
   }
   class CsvExporter <<boundary>> {
     +toCsv(r : Report) : byte[]
@@ -19,7 +20,7 @@ package "Controller" {
   class ReportController <<control>> {
     +getReportOptions() : ReportOptions
     +generateReport(c : ReportCriteria) : Report
-    +exportReport(c : ReportCriteria) : byte[]
+    +exportReport(shown : Report) : byte[]
   }
 }
 package "Domain" {
@@ -60,7 +61,7 @@ package "Domain" {
 }
 package "Data access" {
   interface ReportQueryDao {
-    +sumPayments(hubIds : List<Long>, from : LocalDate, to : LocalDate) : List<ReportRow>
+    +sumReceivedPayments(hubIds : List<Long>, from : LocalDate, to : LocalDate) : List<ReportRow>
     +sumCompletedRefunds(hubIds : List<Long>, from : LocalDate, to : LocalDate) : long
     +sumOutstandingCod(hubIds : List<Long>, from : LocalDate, to : LocalDate) : long
     +countAcceptedByHourAndHub(hubIds : List<Long>, from : LocalDate, to : LocalDate) : List<ReportRow>

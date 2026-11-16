@@ -30,7 +30,7 @@ else (yes)
   |Manager|
   if (Export?) then (yes)
     |System|
-    :Produce a CSV file with the same figures;
+    :Produce a CSV file from the report on screen\n(no new query, same figures);
   endif
 endif
 |Manager|

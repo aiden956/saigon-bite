@@ -21,7 +21,7 @@ loop until the filters are valid and the manager is satisfied
 end
 
 opt export
-  Manager -> System : exportReport(type, hubIds, fromDate, toDate)
-  System --> Manager : CSV file
+  Manager -> System : exportReport()
+  System --> Manager : CSV file of the report on screen\n(same rows, totals and generatedAt)
 end
 @enduml
