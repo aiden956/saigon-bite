@@ -1,12 +1,27 @@
-<!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OFDH</title>
-</head>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Sign in')}"></head>
 <body>
-  <h1>SaigonBite OFDH</h1>
-  <p>Online Food Delivery Hub Platform. Project skeleton: no use case is implemented yet.</p>
+<header th:replace="~{fragments :: top}"></header>
+<main>
+  <h1>Sign in to the demo</h1>
+  <p class="sub">Choose a seeded account. Each role sees only its own pages; the server checks the role on every request.</p>
+  <div th:replace="~{fragments :: alerts}"></div>
+  <div class="roles">
+    <div class="card" th:each="entry : ${byRole}">
+      <h2 th:text="${entry.key}">Role</h2>
+      <p class="muted" th:switch="${entry.key}">
+        <span th:case="'Customer'">UC1 Place an order</span><span th:case="'Kitchen'">S1 Kitchen handling</span>
+        <span th:case="'Shipper'">UC2 Deliver an order</span><span th:case="'Admin'">UC3 Manage hubs</span>
+        <span th:case="'Manager'">UC4 Management reports</span>
+      </p>
+      <form th:each="a : ${entry.value}" th:action="@{/signin}" method="post">
+        <input type="hidden" name="accountId" th:value="${a.accountId}">
+        <button class="btn secondary" type="submit" th:text="${a.fullName}">name</button>
+      </form>
+    </div>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
 </body>
 </html>

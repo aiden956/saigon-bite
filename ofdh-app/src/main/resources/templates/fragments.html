@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' | SaigonBite OFDH'">OFDH</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="top" class="top">
+  <div class="logo">Saigon<span>Bite</span> OFDH</div>
+  <nav th:with="u=${session.currentUser}">
+    <th:block th:if="${u != null and u.role == 'Customer'}"><a th:href="@{/customer/order}">Place an order</a><a th:href="@{/customer/orders}">My orders</a></th:block>
+    <th:block th:if="${u != null and u.role == 'Kitchen'}"><a th:href="@{/kitchen}">Kitchen queue</a></th:block>
+    <th:block th:if="${u != null and u.role == 'Shipper'}"><a th:href="@{/shipper}">Deliveries</a></th:block>
+    <th:block th:if="${u != null and u.role == 'Admin'}"><a th:href="@{/admin/hubs}">Hubs</a><a th:href="@{/admin/hubs/new}">New hub</a></th:block>
+    <th:block th:if="${u != null and u.role == 'Manager'}"><a th:href="@{/manager/reports}">Reports</a></th:block>
+  </nav>
+  <div class="who" th:with="u=${session.currentUser}">
+    <span th:if="${u != null}" th:text="${u.fullName + ' (' + u.role + ')'}">user</span>
+    <a th:if="${u != null}" th:href="@{/signout}">Switch user</a>
+  </div>
+</header>
+<div th:fragment="alerts">
+  <div class="alert ok" th:if="${message}" th:text="${message}">ok</div>
+  <div class="alert warn" th:if="${warning}" th:text="${warning}">warn</div>
+  <div class="alert warn" th:if="${warnings != null and !#lists.isEmpty(warnings)}"><ul><li th:each="w : ${warnings}" th:text="${w}">w</li></ul></div>
+  <div class="alert err" th:if="${errors != null and !#lists.isEmpty(errors)}"><b>Not saved:</b><ul><li th:each="e : ${errors}" th:text="${e}">e</li></ul></div>
+</div>
+<footer th:fragment="foot">OFDH Sprint 2 increment, Team G12 (523H0009). Synthetic demo data only; payments use a mock gateway.</footer>
+</body>
+</html>

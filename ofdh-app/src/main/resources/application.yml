@@ -1,11 +1,46 @@
+# OFDH configuration. Author: 523H0009.
+# Default profile: in-memory H2 in PostgreSQL mode, created from db/02_create_tables.sql and db/03_sample_data.sql
+# at every start, so the demo always begins from the same data (NFR7).
+# Profile "postgres": a real PostgreSQL 16 database created with the same scripts (see the Readme).
 spring:
   application:
     name: ofdh
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/saigonbite}
-    username: ${DB_USERNAME:${USER}}
-    password: ${DB_PASSWORD:}
+    url: jdbc:h2:mem:ofdh;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;LOCK_TIMEOUT=10000;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/02_create_tables.sql
+      data-locations: classpath:db/03_sample_data.sql
+      encoding: UTF-8
   jpa:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+    defer-datasource-initialization: false
+  thymeleaf:
+    cache: false
+
+ofdh:
+  pricing:            # A-02, A-03, A-04 (change here when the client answers Q1 and Q2)
+    base-fee: 15000
+    base-km: 2
+    per-km-fee: 5000
+    max-distance-km: 5
+    quiet-rate: 0.05
+    quiet-cap: 20000
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/saigonbite}
+    username: ${DB_USERNAME:ofdh_app}
+    password: ${DB_PASSWORD:ofdh_demo}
+  sql:
+    init:
+      mode: ${DB_INIT:never}

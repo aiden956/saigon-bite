@@ -1,0 +1,48 @@
+/* OFDH demo UI. Author: 523H0009 */
+:root { --ink:#1f2a2e; --muted:#5f6b6a; --line:#dfe5e3; --bg:#f6f8f7; --card:#fff; --brand:#c2410c; --brand-ink:#fff;
+        --teal:#0f766e; --ok:#15803d; --warn:#b45309; --err:#b91c1c; --quiet:#0e7490; --busy:#b91c1c; }
+* { box-sizing: border-box; }
+body { margin:0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+header.top { background:var(--ink); color:#fff; padding:10px 20px; display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+header.top .logo { font-weight:700; letter-spacing:.3px; }
+header.top .logo span { color:#fdba74; }
+header.top nav a { color:#e5ecea; text-decoration:none; margin-right:14px; font-size:14px; }
+header.top nav a:hover { text-decoration:underline; }
+header.top .who { margin-left:auto; font-size:13px; color:#cbd5d1; }
+header.top .who a { color:#fdba74; margin-left:8px; }
+main { max-width:1100px; margin:22px auto; padding:0 16px; }
+h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:22px 0 8px; }
+.sub { color:var(--muted); margin:0 0 16px; font-size:14px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+.steps { display:flex; gap:8px; margin:0 0 14px; padding:0; list-style:none; font-size:13px; flex-wrap:wrap; }
+.steps li { padding:4px 10px; border-radius:20px; background:#e7ecea; color:var(--muted); }
+.steps li.on { background:var(--brand); color:#fff; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+th { font-size:12px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); font-weight:600; }
+td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; }
+.btn { display:inline-block; border:0; border-radius:7px; padding:7px 13px; font:inherit; font-size:14px; cursor:pointer;
+       background:var(--brand); color:var(--brand-ink); text-decoration:none; }
+.btn.secondary { background:#e7ecea; color:var(--ink); } .btn.teal { background:var(--teal); } .btn.danger { background:var(--err); }
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+input[type=text], input[type=number], input[type=date], input[type=time], select, textarea {
+  font:inherit; padding:6px 8px; border:1px solid #c9d2cf; border-radius:6px; background:#fff; }
+input[type=number] { width:80px; }
+label { font-size:13px; color:var(--muted); display:block; margin-bottom:3px; }
+.grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px 16px; }
+.alert { padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:14px; }
+.alert.ok { background:#dcfce7; color:#14532d; } .alert.warn { background:#fef3c7; color:#78350f; }
+.alert.err { background:#fee2e2; color:#7f1d1d; } .alert ul { margin:4px 0 0 18px; padding:0; }
+.badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:12px; font-weight:600; background:#e7ecea; color:var(--ink); }
+.badge.Quiet { background:#cffafe; color:var(--quiet); } .badge.Normal { background:#e0e7ff; color:#3730a3; }
+.badge.Busy { background:#fee2e2; color:var(--busy); } .badge.Active { background:#dcfce7; color:var(--ok); }
+.badge.Paused { background:#fef3c7; color:var(--warn); } .badge.Archived { background:#e5e7eb; color:#4b5563; }
+.price { font-size:15px; } .price td { border:0; padding:4px 8px; } .price tr.total td { font-weight:700; font-size:17px; border-top:2px solid var(--ink); }
+.roles { display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:14px; }
+.roles .card h2 { margin-top:0; }
+.roles form { margin:0 0 6px; } .roles .btn { width:100%; text-align:left; }
+.muted { color:var(--muted); font-size:13px; } .inline { display:inline; } .right { text-align:right; }
+.totals { display:flex; gap:12px; flex-wrap:wrap; margin:10px 0; }
+.totals div { background:#fff7ed; border:1px solid #fed7aa; border-radius:8px; padding:8px 12px; }
+.totals b { display:block; font-size:18px; }
+footer { text-align:center; color:var(--muted); font-size:12px; padding:20px; }
