@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Confirmation')}"></head>
+<body>
+<header th:replace="~{fragments :: top}"></header>
+<main>
+  <h1>Confirmation</h1>
+  <ul class="steps"><li>1 Address</li><li>2 Hub</li><li>3 Items and voucher</li><li>4 Price and payment</li><li class="on">5 Confirmation</li></ul>
+  <div class="card" th:if="${c.placed()}">
+    <div class="alert ok" th:text="${c.outcome.name() == 'AlreadyPlaced'} ? 'This order was already placed; here it is again (no duplicate was created).' : 'Your order has been placed.'">ok</div>
+    <table class="price" style="max-width:420px">
+      <tr><td>Order ID</td><td class="num" th:text="'#' + ${c.orderId}">#1</td></tr>
+      <tr><td>State</td><td class="num"><span class="badge" th:text="${c.state}">PendingKitchen</span></td></tr>
+      <tr class="total"><td>Amount</td><td class="num" th:text="${#numbers.formatInteger(c.total, 1, 'COMMA')} + ' VND'">0</td></tr>
+    </table>
+    <p><a class="btn" th:href="@{/customer/orders/{id}(id=${c.orderId})}">Track this order</a></p>
+  </div>
+  <div class="card" th:unless="${c.placed()}">
+    <div class="alert err"><b th:text="${c.outcome.name() == 'PaymentFailed'} ? 'Payment failed. No order was placed.' : 'The order was not placed.'">x</b>
+      <ul><li th:each="r : ${c.reasons}" th:text="${r}">r</li></ul></div>
+    <table th:unless="${#lists.isEmpty(c.alternatives)}"><tr><th>Quieter hub</th><th class="num">Distance</th><th></th></tr>
+      <tr th:each="h : ${c.alternatives}"><td th:text="${h.name}">hub</td><td class="num" th:text="${h.distanceKm + ' km'}">km</td>
+        <td class="right"><a class="btn" th:href="@{/customer/order(addressId=${addressId},hubId=${h.hubId})}">Order here</a></td></tr></table>
+    <p><a class="btn secondary" th:href="@{/customer/order(addressId=${addressId})}">Start again</a></p>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

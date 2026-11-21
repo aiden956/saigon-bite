@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Place an order')}"></head>
+<body>
+<header th:replace="~{fragments :: top}"></header>
+<main>
+  <h1>Place an order</h1>
+  <ul class="steps"><li th:classappend="${addressId == null} ? 'on'">1 Address</li><li th:classappend="${addressId != null and hubId == null} ? 'on'">2 Hub</li>
+    <li th:classappend="${hubId != null} ? 'on'">3 Items and voucher</li><li>4 Price and payment</li><li>5 Confirmation</li></ul>
+  <div th:replace="~{fragments :: alerts}"></div>
+
+  <div class="card">
+    <h2>1. Deliver to</h2>
+    <form method="get" th:action="@{/customer/order}">
+      <select name="addressId" onchange="this.form.submit()">
+        <option value="">Choose a saved address</option>
+        <option th:each="a : ${addresses}" th:value="${a.addressId}" th:selected="${a.addressId == addressId}"
+                th:text="${a.label + ': ' + a.snapshot()}">address</option>
+      </select>
+      <noscript><button class="btn" type="submit">Show hubs</button></noscript>
+    </form>
+  </div>
+
+  <div class="card" th:if="${hubs != null}">
+    <h2>2. Choose a hub</h2>
+    <p class="muted">Only active hubs within 5 km are listed. A busy hub cannot take new orders; a quiet hub gives 5 % off (max 20,000 VND).</p>
+    <p th:if="${#lists.isEmpty(hubs)}" class="alert err">No hub delivers to this address (all are beyond the 5 km limit or paused).</p>
+    <table th:unless="${#lists.isEmpty(hubs)}">
+      <tr><th>Hub</th><th>District</th><th class="num">Distance</th><th>Load</th><th></th></tr>
+      <tr th:each="h : ${hubs}">
+        <td th:text="${h.name}">hub</td><td th:text="${h.district}">d</td>
+        <td class="num" th:text="${h.distanceKm + ' km'}">km</td>
+        <td><span class="badge" th:classappend="${h.loadBand}" th:text="${h.loadBand + ' ' + h.loadPercent + '%'}">band</span></td>
+        <td class="right">
+          <a class="btn" th:if="${h.selectable}" th:href="@{/customer/order(addressId=${addressId},hubId=${h.hubId})}"
+             th:classappend="${h.hubId == hubId} ? 'teal'" th:text="${h.hubId == hubId} ? 'Selected' : 'Choose'">Choose</a>
+          <span th:unless="${h.selectable}" class="muted">Busy, choose another hub</span>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <form class="card" th:if="${menu != null}" method="post" th:action="@{/customer/order/quote}">
+    <h2 th:text="'3. Menu of ' + ${menu.hubName}">3. Menu</h2>
+    <input type="hidden" name="addressId" th:value="${addressId}"><input type="hidden" name="hubId" th:value="${hubId}">
+    <table>
+      <tr><th>Brand</th><th>Item</th><th class="num">Price (VND)</th><th class="num">Quantity</th></tr>
+      <tr th:each="m : ${menu.items}">
+        <td th:text="${m.brand}">brand</td>
+        <td><b th:text="${m.nameVi}">vi</b><br><span class="muted" th:text="${m.nameEn}">en</span></td>
+        <td class="num" th:text="${#numbers.formatInteger(m.price, 1, 'COMMA')}">0</td>
+        <td class="num"><input type="number" min="0" max="20" th:name="'qty_' + ${m.itemId}" value="0"></td>
+      </tr>
+    </table>
+    <div class="grid" style="margin-top:12px">
+      <div><label>Voucher code (one per order)</label><input type="text" name="voucherCode" placeholder="e.g. SAVE10"></div>
+    </div>
+    <p style="margin-top:14px"><button class="btn" type="submit">See full price</button></p>
+  </form>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

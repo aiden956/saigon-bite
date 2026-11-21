@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('My orders')}"></head>
+<body>
+<header th:replace="~{fragments :: top}"></header>
+<main>
+  <h1>My orders</h1>
+  <p class="sub">The state shown is the stored state of each order.</p>
+  <div th:replace="~{fragments :: alerts}"></div>
+  <div class="card">
+    <table>
+      <tr><th>Order</th><th>Placed</th><th>Hub</th><th>State</th><th>Payment</th><th class="num">Total (VND)</th><th></th></tr>
+      <tr th:each="o : ${orders}">
+        <td th:text="'#' + ${o.orderId}">#</td><td th:text="${#temporals.format(o.placedAt, 'dd MMM HH:mm')}">t</td>
+        <td th:text="${o.hub.name}">hub</td><td><span class="badge" th:text="${o.state}">s</span></td>
+        <td th:text="${o.payment.method + ' / ' + o.payment.status}">p</td>
+        <td class="num" th:text="${#numbers.formatInteger(o.totalDue, 1, 'COMMA')}">0</td>
+        <td class="right"><a class="btn secondary" th:href="@{/customer/orders/{id}(id=${o.orderId})}">Details</a></td>
+      </tr>
+    </table>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>
