@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Deliveries')}"></head>
+<body>
+<header th:replace="~{fragments :: top}"></header>
+<main>
+  <h1>Deliveries</h1>
+  <p class="sub">UC2: claim a ready order, pick it up, then confirm delivery with the cash collected or report a failure.</p>
+  <div th:replace="~{fragments :: alerts}"></div>
+  <div class="card">
+    <h2>Ready orders</h2>
+    <table>
+      <tr><th>Order</th><th>Pick up at</th><th>Deliver to</th><th>Payment</th><th class="num">Amount due</th><th></th></tr>
+      <tr th:each="r : ${ready}">
+        <td th:text="'#' + ${r.orderId}">#</td><td th:text="${r.hubName}">hub</td><td th:text="${r.deliverTo}">to</td>
+        <td th:text="${r.paymentMethod.name() == 'Cash'} ? 'Collect cash' : 'Paid online'">p</td>
+        <td class="num" th:text="${r.paymentMethod.name() == 'Cash'} ? ${#numbers.formatInteger(r.totalDue, 1, 'COMMA')} : '0'">0</td>
+        <td class="right"><form method="post" th:action="@{/shipper/orders/{id}/claim(id=${r.orderId})}"><button class="btn">Claim</button></form></td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(ready)}"><td colspan="6" class="muted">No ready orders right now.</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>My deliveries</h2>
+    <table>
+      <tr><th>Order</th><th>Hub</th><th>Deliver to</th><th>State</th><th>Payment</th><th>Action</th></tr>
+      <tr th:each="d : ${mine}">
+        <td th:text="'#' + ${d.orderId}">#</td><td th:text="${d.hubName}">hub</td><td th:text="${d.deliverTo}">to</td>
+        <td><span class="badge" th:text="${d.state}">s</span></td>
+        <td th:text="${d.paymentMethod + ' / ' + d.paymentStatus}">p</td>
+        <td>
+          <form th:if="${d.state.name() == 'Claimed'}" method="post" th:action="@{/shipper/deliveries/{id}/pickup(id=${d.deliveryId})}"><button class="btn teal">Picked up</button></form>
+          <th:block th:if="${d.state.name() == 'PickedUp'}">
+            <form class="inline" method="post" th:action="@{/shipper/deliveries/{id}/deliver(id=${d.deliveryId})}">
+              <input th:if="${d.paymentMethod.name() == 'Cash'}" type="number" name="cash" style="width:110px"
+                     th:value="${d.amountDue}" th:title="'Due ' + ${d.amountDue}">
+              <button class="btn">Delivered</button></form>
+            <form class="inline" method="post" th:action="@{/shipper/deliveries/{id}/fail(id=${d.deliveryId})}">
+              <select name="reason"><option th:each="x : ${reasons}" th:value="${x}" th:text="${x}">r</option></select>
+              <input type="text" name="note" placeholder="Note" style="width:100px"><button class="btn danger">Failed</button></form>
+          </th:block>
+          <span th:if="${d.state.name() == 'Delivered' or d.state.name() == 'Failed'}" class="muted"
+                th:text="${d.outcomeAt != null} ? ${#temporals.format(d.outcomeAt, 'dd MMM HH:mm')} : ''">t</span>
+        </td>
+      </tr>
+    </table>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>
