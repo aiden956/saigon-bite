@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Hubs')}"></head>
+<body>
+<header th:replace="~{fragments :: top}"></header>
+<main>
+  <h1>Hubs and kitchen capacity</h1>
+  <p class="sub">UC3: create, view, edit, pause or resume, and archive hubs. Load = accepted + preparing orders.</p>
+  <div th:replace="~{fragments :: alerts}"></div>
+  <div class="card">
+    <form method="get" th:action="@{/admin/hubs}" style="margin-bottom:10px">
+      <label class="inline">Status</label>
+      <select name="status" onchange="this.form.submit()"><option value="">All</option>
+        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == status}">s</option></select>
+      <a class="btn" th:href="@{/admin/hubs/new}" style="float:right">New hub</a>
+    </form>
+    <table>
+      <tr><th>Hub</th><th>District</th><th>Hours</th><th>Brands</th><th class="num">Load</th><th>Band</th><th>Status</th><th></th></tr>
+      <tr th:each="h : ${rows}">
+        <td th:text="${h.name}">n</td><td th:text="${h.district}">d</td><td th:text="${h.openingTime + '-' + h.closingTime}">h</td>
+        <td class="muted" th:text="${h.brands}">b</td><td class="num" th:text="${h.activeOrders + ' / ' + h.capacity}">0/0</td>
+        <td><span class="badge" th:if="${h.status.name() == 'Active'}" th:classappend="${h.loadBand}" th:text="${h.loadBand}">b</span></td>
+        <td><span class="badge" th:classappend="${h.status}" th:text="${h.status}">s</span></td>
+        <td class="right"><a class="btn secondary" th:href="@{/admin/hubs/{id}(id=${h.hubId})}">View / edit</a></td>
+      </tr>
+    </table>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>
