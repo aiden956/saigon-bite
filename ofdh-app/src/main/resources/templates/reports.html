@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Reports')}"></head>
+<body>
+<header th:replace="~{fragments :: top}"></header>
+<main>
+  <h1>Management reports</h1>
+  <p class="sub">UC4: sales, hub workload and delivery performance by hub and period (at most 92 days, Asia/Ho_Chi_Minh time).</p>
+  <div th:replace="~{fragments :: alerts}"></div>
+  <form class="card" method="post" th:action="@{/manager/reports}">
+    <div class="grid">
+      <div><label>Report</label><select name="type"><option th:each="t : ${options.types}" th:value="${t}" th:text="${t}" th:selected="${t == type}">t</option></select></div>
+      <div><label>From</label><input type="date" name="from" th:value="${from}"></div>
+      <div><label>To</label><input type="date" name="to" th:value="${to}"></div>
+    </div>
+    <h2>Hubs</h2>
+    <div class="grid"><label th:each="h : ${options.hubs}" style="color:var(--ink);font-size:14px">
+      <input type="checkbox" name="hubIds" th:value="${h.hubId}" th:checked="${hubIds.contains(h.hubId)}"> <span th:text="${h.name}">h</span>
+      <span class="badge" th:if="${h.status.name() != 'Active'}" th:classappend="${h.status}" th:text="${h.status}"></span></label></div>
+    <p style="margin-top:12px"><button class="btn" type="submit">Run report</button></p>
+  </form>
+  <div class="alert warn" th:if="${empty}" th:text="${empty}">No data</div>
+  <div class="card" th:if="${report != null}">
+    <h2 th:text="${report.title()} + ', ' + ${report.criteria.from} + ' to ' + ${report.criteria.to}">Report</h2>
+    <p class="muted" th:text="'Generated at ' + ${#temporals.format(report.generatedAt, 'dd MMM yyyy HH:mm:ss')}">t</p>
+    <div class="totals"><div th:each="t : ${report.totals()}"><span class="muted" th:text="${t.key}">k</span>
+      <b th:text="${t.value instanceof T(java.lang.Double)} ? ${t.value} : ${#numbers.formatInteger(t.value, 1, 'COMMA')}">v</b></div></div>
+    <table>
+      <tr><th th:each="c, s : ${report.columns}" th:text="${c}" th:classappend="${s.index > 0} ? 'num'">c</th></tr>
+      <tr th:each="r : ${report.rows}"><td th:each="v, s : ${r}" th:classappend="${s.index > 0} ? 'num'"
+          th:text="${v instanceof T(java.lang.Long)} ? ${#numbers.formatInteger(v, 1, 'COMMA')} : ${v}">v</td></tr>
+    </table>
+    <p style="margin-top:12px"><a class="btn teal" th:href="@{/manager/reports/export}">Export CSV</a>
+      <span class="muted">The file is made from this report as shown; no new query is run.</span></p>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>
