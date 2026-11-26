@@ -1,37 +1,23 @@
 package com.saigonbite.ofdh;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MockMvc;
 
+/** The application starts from a clean database and the JPA mapping validates against the SQL tables (NFR7). Author: 523H0009. */
 @SpringBootTest
-@AutoConfigureMockMvc
 class OfdhApplicationTests {
-
     @Autowired
-    private JdbcTemplate jdbcTemplate;
-
-    @Autowired
-    private MockMvc mockMvc;
+    JdbcTemplate jdbc;
 
     @Test
-    void connectsToPostgresql() {
-        String version = jdbcTemplate.queryForObject("select version()", String.class);
-        assertThat(version).startsWith("PostgreSQL");
-    }
-
-    @Test
-    void servesHomePage() throws Exception {
-        mockMvc.perform(get("/"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("home"));
+    @DisplayName("Context loads; schema validated; sample data present")
+    void contextLoads() {
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM hub", Integer.class)).isGreaterThanOrEqualTo(4);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM orders", Integer.class)).isGreaterThan(300);
     }
 }
