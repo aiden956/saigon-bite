@@ -1,0 +1,32 @@
+@startsalt uc3_wireframe
+title UC3 Manage hubs and kitchen capacity: Wireframe (list and form mapped to the SSD messages)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+scale 1.6
+{
+  {/ <b>Hubs</b> | New hub | Switch user }
+  .
+  {+
+  { <b>Hubs and kitchen capacity</b> | Status | ^All^ | (SSD: listHubs(status)) | [New hub] }
+  {#
+    Hub | District | Hours | Brands | Load | Band | Status | .
+    Binh Thanh Hub | Binh Thanh | 08:00-23:00 | Banh Mi Bros, Com Tam ... | 0 / 12 | Quiet | Active | [View / edit]
+    Q1 Hub | District 1 | 09:00-23:00 | Banh Mi Bros, Com Tam, Pho Pho | 1 / 10 | Quiet | Active | [View / edit]
+    Q3 Hub | District 3 | 09:00-22:00 | Green Bowl, Pho Pho | 4 / 4 | Busy | Active | [View / edit]
+    Thu Duc Hub | Thu Duc | 09:00-21:00 | Com Tam, Pho Pho | 0 / 8 | . | Archived | [View / edit]
+  }
+  }
+  .
+  {+
+  <b>Q7 Hub</b>  Active  Quiet  Active orders: 0, open orders: 0 | updated 29 Nov 2026 by account 1
+  ==
+  { Name | "Q7 Hub          " | District | "District 7   " }
+  { Address | "1 Nguyen Van Linh                  " }
+  { Capacity | "12  " | Opening | "10:00" | Closing | "22:00" }
+  { <b>Brands</b> | [X] Pho Pho | [X] Banh Mi Bros | [] Green Bowl | [] Saigon Sweets }
+  { [Save] | [Back to list] | (SSD: createHub(form) / updateHub(hubId, form)) }
+  ==
+  { <b>Status</b> | [Pause] | [Resume] | (SSD: setHubStatus) | [Archive] | (SSD: archiveHub) }
+  Errors: "Capacity must be greater than 0."  "Opening time must be before closing time."
+  }
+}
+@endsalt

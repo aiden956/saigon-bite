@@ -1,0 +1,28 @@
+@startsalt uc1_sketch
+title UC1 Place an order: UI Sketch (first idea, one screen per SSD message)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+!option handwritten true
+scale 1.6
+{
+  {* Address | Hub | Menu | Price | Done }
+  {+
+    <b>1 listEligibleHubs</b>
+    "Home: 12 Le Loi  v"
+    Q1 Hub    1.2 km  Quiet   | [Choose]
+    Q3 Hub    3.5 km  BUSY    | (blocked)
+  } | {+
+    <b>2 getHubMenu / 3 priceOrder</b>
+    Pho bo   55,000 | "2"
+    Banh mi  35,000 | "0"
+    { voucher | "SAVE10" }
+    [See full price]
+  } | {+
+    <b>4 confirmOrder</b>
+    subtotal / fee / discount
+    <b>TOTAL</b>
+    { (X) Cash | () Wallet }
+    [Confirm order]
+    => Order 403
+  }
+}
+@endsalt

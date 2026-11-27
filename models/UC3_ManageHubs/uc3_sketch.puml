@@ -1,0 +1,20 @@
+@startsalt uc3_sketch
+title UC3 Manage hubs and kitchen capacity: UI Sketch
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+!option handwritten true
+scale 1.6
+{
+  {+
+    { <b>Hubs</b> | ^All^ | [New hub] }
+    Q1 Hub   1/10  Quiet  Active | [Edit]
+    Q3 Hub   4/4   Busy   Active | [Edit]
+    Thu Duc  -     -    Archived | [View]
+  } | {+
+    <b>Hub form</b>
+    { name | "Q7 Hub" }
+    { capacity | "12" | open | "10:00" | close | "22:00" }
+    { [X] Pho Pho | [X] Banh Mi Bros }
+    { [Save] | [Pause] | [Archive] }
+  }
+}
+@endsalt

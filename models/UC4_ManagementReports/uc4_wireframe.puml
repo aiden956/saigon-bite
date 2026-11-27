@@ -1,0 +1,27 @@
+@startsalt uc4_wireframe
+title UC4 Produce management reports: Wireframe (criteria, result and export mapped to the SSD messages)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+scale 1.6
+{
+  {/ <b>Reports</b> | Switch user }
+  .
+  {+
+  <b>Management reports</b>  (at most 92 days, Asia/Ho_Chi_Minh time)
+  { Report | ^Sales^ | From | "2026-11-01" | To | "2026-11-29" }
+  { <b>Hubs</b> | [X] Binh Thanh Hub | [X] Q1 Hub | [X] Q3 Hub | [X] Thu Duc Hub (Archived) }
+  { [Run report] | (SSD 1: generateReport(criteria)) }
+  ==
+  <b>Sales report, 2026-11-01 to 2026-11-29</b>   Generated at 29 Nov 2026 09:15:02
+  { Gross sales | Refunds | Net sales | Outstanding COD }
+  {#
+    Hub | Online received | Cash received | Gross | Refunds | Net | Outstanding COD
+    Binh Thanh Hub | ... | ... | ... | ... | ... | ...
+    Q1 Hub | ... | ... | ... | ... | ... | ...
+    Thu Duc Hub | ... | ... | ... | ... | ... | ...
+  }
+  { [Export CSV] | (SSD 2: exportReport(shown report); no new query) }
+  ==
+  Empty period: "No data for this period."   Invalid period: "The period cannot end in the future."
+  }
+}
+@endsalt

@@ -1,0 +1,19 @@
+@startsalt uc4_sketch
+title UC4 Produce management reports: UI Sketch
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+!option handwritten true
+scale 1.6
+{
+  {+
+    <b>Reports</b>
+    { ^Sales^ | from | "01/11" | to | "29/11" }
+    { [X] Q1 | [X] Q3 | [X] BT | [X] Thu Duc }
+    [Run report]
+  } | {+
+    GROSS | REFUNDS | NET | COD
+    Q1 Hub | ... | ...
+    Q3 Hub | ... | ...
+    [Export CSV]
+  }
+}
+@endsalt

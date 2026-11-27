@@ -1,0 +1,18 @@
+@startsalt uc2_sketch
+title UC2 Deliver an order: UI Sketch
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+!option handwritten true
+scale 1.6
+{
+  {+
+    <b>Ready orders</b>
+    401 Q1 Hub to 12 Le Loi, cash 135k | [Claim]
+    402 Q1 Hub to Rex Hotel, paid | [Claim]
+  } | {+
+    <b>My deliveries</b>
+    401 Claimed | [Picked up]
+    399 PickedUp | { "135000" | [Delivered] }
+    . | { ^reason^ | [Failed] }
+  }
+}
+@endsalt

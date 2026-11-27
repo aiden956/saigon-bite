@@ -1,0 +1,29 @@
+@startsalt uc2_wireframe
+title UC2 Deliver an order: Wireframe (buttons mapped to the SSD messages)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+scale 1.6
+{
+  {/ <b>Deliveries</b> | Switch user }
+  .
+  {+
+  <b>Ready orders</b>  (SSD 1: listReadyOrders)
+  {#
+    Order | Pick up at | Deliver to | Payment | Amount due | .
+    401 | Q1 Hub | 12 Le Loi, District 1 | Collect cash | 135,000 | [Claim]
+    402 | Q1 Hub | 141 Nguyen Hue (Rex Hotel) | Paid online | 0 | [Claim]
+  }
+  Claim = SSD 2: claimOrder(orderId)
+  ==
+  <b>My deliveries</b>
+  {#
+    Order | Hub | State | Payment | Action
+    401 | Q1 Hub | Claimed | Cash / Due | [Picked up]
+    399 | Binh Thanh Hub | PickedUp | Cash / Due | { "135000" | [Delivered] | ^CustomerUnreachable^ | [Failed] }
+    380 | Q3 Hub | Delivered | Cash / Collected | 28 Nov 12:41
+  }
+  Picked up = SSD 3: confirmPickup;  Delivered = SSD 4a: confirmDelivery(cash);  Failed = SSD 4b: reportFailure(reason)
+  ==
+  Message: "Order #399: Delivered. Receipt R-399."  or  "The cash differs ...; an office review was opened."
+  }
+}
+@endsalt

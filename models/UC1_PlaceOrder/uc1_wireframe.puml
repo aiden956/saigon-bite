@@ -1,0 +1,46 @@
+@startsalt uc1_wireframe
+title UC1 Place an order: Wireframe (screens mapped to the SSD messages)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+scale 1.6
+{
+  {/ <b>Place an order</b> | My orders | Switch user }
+  .
+  {+
+  <b>Steps:</b> 1 Address > 2 Hub > 3 Items and voucher > 4 Price and payment > 5 Confirmation
+  ==
+  <b>1. Deliver to</b>  (SSD 1: listEligibleHubs(addressId))
+  ^Home: 12 Le Loi, Ben Thanh, District 1^
+  ==
+  <b>2. Choose a hub</b>  (only Active hubs within 5 km)
+  {#
+    Hub | District | Distance | Load | .
+    Q1 Hub | District 1 | 1.2 km | Quiet 10% | [Choose]
+    Q3 Hub | District 3 | 3.5 km | Busy 100% | Busy, choose another hub
+    Binh Thanh Hub | Binh Thanh | 4.2 km | Quiet 0% | [Choose]
+  }
+  ==
+  <b>3. Menu of Q1 Hub</b>  (SSD 2: getHubMenu(hubId); available items only)
+  {#
+    Brand | Item (VI / EN) | Price (VND) | Quantity
+    Pho Pho | Phở bò tái / Rare beef pho | 55,000 | "2  "
+    Banh Mi Bros | Bánh mì thịt / Pork banh mi | 35,000 | "0  "
+  }
+  { Voucher code (one per order) | "SAVE10      " }
+  { [See full price] | (SSD 3: priceOrder(draft)) }
+  }
+  .
+  {+
+  <b>4. Price and payment</b>
+  {
+    Food subtotal | 110,000 VND
+    Delivery fee (1.2 km) | 15,000 VND
+    Discount (Voucher) | - 11,000 VND
+    <b>Total</b> | <b>114,000 VND</b>
+  }
+  { Method | ^Cash on delivery^ | Card or wallet number | "4242 4242 4242 4242" }
+  { [Confirm order] | [Change items] | (SSD 4: confirmOrder(cmd)) }
+  ==
+  { <b>5. Confirmation</b>: Order 403, state PendingKitchen, amount 114,000 VND | [Track this order] }
+  }
+}
+@endsalt
