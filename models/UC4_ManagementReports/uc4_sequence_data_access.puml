@@ -1,0 +1,55 @@
+@startuml uc4_sequence_data_access
+!include ../style.iuml
+title UC4 Produce management reports: Modified Sequence Diagram with Data Access (as implemented)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+hide footbox
+autonumber
+actor ":Manager" as M
+boundary ":ReportView" as V
+control ":ReportController" as RC
+participant ":ReportBuilder" as RB
+participant ":JdbcReportQueryDao" as Q
+participant ":CsvExporter" as X
+database "PostgreSQL / H2" as DB
+M -> V : choose type, hubs, period; press "Run report"
+V -> RC : generateReport(criteria)
+activate RC
+RC -> RC : criteria.validate(today)
+alt invalid
+  RC --> V : BusinessRuleException(messages)
+else valid
+  RC -> RB : build(criteria)  [read-only transaction]
+  activate RB
+  alt Sales
+    RB -> Q : sumReceivedPayments(hubIds, from, to)
+    Q -> DB : SELECT hub, SUM(online captured), SUM(cash collected)\nFROM hub JOIN orders JOIN payment\nWHERE captured_at or collected_at in [from, to+1) GROUP BY hub
+    RB -> Q : sumCompletedRefunds(hubIds, from, to)
+    Q -> DB : SELECT hub, SUM(amount) FROM refund ...\nWHERE status = 'Completed' AND completed_at in period
+    RB -> Q : sumOutstandingCod(hubIds, from, to)
+    Q -> DB : SELECT hub, SUM(Due amount + Discrepancy shortfall) ...
+  else HubWorkload
+    RB -> Q : countAcceptedByHourAndHub(...)
+    Q -> DB : SELECT hub, EXTRACT(HOUR FROM accepted_at), COUNT(*) ... GROUP BY
+    RB -> Q : activeIntervals(...)
+    Q -> DB : SELECT hub, capacity, accepted_at, ready_at FROM orders JOIN hub ...
+    RB -> RB : sweep line: peak active orders, busy minutes
+  else DeliveryPerformance
+    RB -> Q : deliveryDurations(...)
+    Q -> DB : SELECT hub, state, picked_up_at, outcome_at FROM delivery JOIN orders ...\nWHERE state IN ('Delivered','Failed') AND outcome_at in period
+    RB -> RB : average, 90th percentile, failure rate
+  end
+  RB --> RC : report (rows, totals = sum of rows, generatedAt)
+  deactivate RB
+  RC --> V : report
+  V -> V : session.setAttribute("shownReport", report)
+  V --> M : table and totals, or "No data for this period"
+end
+deactivate RC
+opt Export CSV
+  M -> V : press "Export CSV"
+  V -> RC : exportReport(session "shownReport")
+  RC -> X : toCsv(shown)
+  X --> RC : bytes (no query is sent to the database)
+  RC --> V : text/csv download
+end
+@enduml

@@ -1,0 +1,61 @@
+@startuml uc3_sequence_data_access
+!include ../style.iuml
+title UC3 Manage hubs and kitchen capacity: Modified Sequence Diagram with Data Access (as implemented)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+hide footbox
+autonumber
+actor ":Admin" as A
+boundary ":HubFormView" as V
+control ":HubAdminController" as HC
+participant ":HubRepository" as HR
+participant ":BrandRepository" as BR
+participant ":OrderRepository" as OR
+database "PostgreSQL / H2" as DB
+== createHub ==
+A -> V : fill the form, press "Save"
+V -> HC : createHub(form, adminId from session)
+activate HC
+HC -> HR : existsByNameIgnoreCase(name)
+HR -> DB : SELECT COUNT(*) FROM hub WHERE upper(name) = upper(?)
+HC -> BR : findAllActiveById(brandIds)
+BR -> DB : SELECT ... FROM brand WHERE brand_id IN (...) AND status = 'Active'
+HC -> HC : Hub.validate(form, brands)
+alt errors
+  HC --> V : BusinessRuleException(errors): nothing saved
+else valid
+  create entity ":Hub" as H
+  HC -> H : Hub.create(form, brands, adminId, now)
+  HC -> HR : save(hub)
+  HR -> DB : INSERT INTO hub (...);\nINSERT INTO hub_brand (hub_id, brand_id) x n
+  HC --> V : HubDetail(Active)
+end
+deactivate HC
+== updateHub ==
+A -> V : change settings, press "Save"
+V -> HC : updateHub(hubId, form, adminId)
+activate HC
+HC -> HR : findById(hubId)
+HR -> DB : SELECT ... FROM hub WHERE hub_id = ?
+HC -> H : updateSettings(form, brands, adminId, now)
+HC -> OR : countActiveByHub(hubId)
+OR -> DB : SELECT COUNT(*) FROM orders WHERE hub_id = ? AND state IN ('Accepted','Preparing')
+HC -> HR : save(hub)
+HR -> DB : UPDATE hub SET ..., version = version + 1\nWHERE hub_id = ? AND version = ?   (optimistic lock)
+HC --> V : HubDetail + warning "Busy until orders drain"
+deactivate HC
+== archiveHub ==
+A -> V : press "Archive"
+V -> HC : archiveHub(hubId, adminId)
+activate HC
+HC -> OR : countOpenByHub(hubId)
+OR -> DB : SELECT COUNT(*) FROM orders WHERE hub_id = ? AND state IN\n('PendingKitchen','Accepted','Preparing','Ready','PickedUp')
+alt open > 0
+  HC --> V : refused: pause the hub and wait (A-15)
+else
+  HC -> H : archive(adminId, now)
+  HC -> HR : save(hub)
+  HR -> DB : UPDATE hub SET status = 'Archived', archived_at = ? ... (never DELETE)
+  HC --> V : HubDetail(Archived)
+end
+deactivate HC
+@enduml

@@ -1,0 +1,59 @@
+@startuml uc1_sequence_data_access
+!include ../style.iuml
+title UC1 Place an order: Modified Sequence Diagram with Data Access (confirmOrder, as implemented)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+hide footbox
+autonumber
+actor ":Customer" as C
+boundary ":CheckoutView" as V
+control ":PlaceOrderController" as PC
+participant ":HubRepository" as HR
+participant ":OrderRepository" as OR
+participant ":VoucherRepository" as VR
+participant ":HubMenuItemRepository" as HMR
+participant ":FixtureDistanceProvider" as DP
+participant ":PricingPolicy" as PP
+participant ":MockPaymentGateway" as PG
+database "PostgreSQL / H2" as DB
+C -> V : press "Confirm order"
+V -> PC : confirmOrder(cmd)\n[key, customerId from session, shownTotal]
+activate PC
+PC -> PC : tx.execute (BEGIN)
+PC -> HR : findByIdForUpdate(hubId)
+HR -> DB : SELECT ... FROM hub WHERE hub_id = ? FOR UPDATE
+PC -> OR : findByIdempotencyKey(key)
+OR -> DB : SELECT ... FROM orders WHERE idempotency_key = ?
+alt order found (double submit)
+  PC --> V : OrderConfirmation(AlreadyPlaced, orderId)
+else new submission
+  PC -> VR : findByCodeForUpdate(code)
+  VR -> DB : SELECT ... FROM voucher WHERE upper(code) = upper(?) FOR UPDATE
+  PC -> OR : countActiveByHub(hubId)
+  OR -> DB : SELECT COUNT(*) FROM orders WHERE hub_id = ?\nAND state IN ('Accepted','Preparing')
+  PC -> DP : distanceKm(hubId, addressId)
+  DP -> DB : SELECT distance_km FROM hub_address_distance\nWHERE hub_id = ? AND address_id = ?
+  PC -> HMR : findByHubAndItems(hubId, itemIds)
+  HMR -> DB : SELECT ... FROM hub_menu_item JOIN menu_item JOIN brand\nWHERE hub_id = ? AND item_id IN (...)
+  PC -> PP : quote(items, lines, km, voucher, hub.isQuiet(active))
+  PP --> PC : PriceQuote
+  alt a check fails / total <> shownTotal
+    PC --> V : Refused(reasons, alternatives) / PriceChanged(newQuote)
+  else online payment
+    PC -> PG : capture(key, total, method, token)
+    PG --> PC : CaptureResult
+    note right of PG : failed: return PaymentFailed,\nnothing is written (A-12)
+  end
+  create entity ":Order" as O
+  PC -> O : Order.place(...), addLine(...) x n,\nattachPayment(CashPayment.due | OnlinePayment.paid)
+  opt voucher applied
+    PC -> PC : voucher.recordUse()
+  end
+  PC -> OR : saveAndFlush(order)
+  OR -> DB : INSERT INTO orders (...)\nINSERT INTO order_line (...) x n\nINSERT INTO payment (...)\nUPDATE voucher SET used_count = ?
+  PC -> PC : COMMIT
+  PC --> V : OrderConfirmation(Placed, orderId, PendingKitchen, total)
+end
+deactivate PC
+note over PC, DB : DataIntegrityViolationException on uq_order_idempotency_key -> ROLLBACK,\nthen findByIdempotencyKey(key) in a new read-only transaction returns the stored order.
+V --> C : show order ID, state and amount
+@enduml

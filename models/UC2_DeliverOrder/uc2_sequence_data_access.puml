@@ -1,0 +1,67 @@
+@startuml uc2_sequence_data_access
+!include ../style.iuml
+title UC2 Deliver an order: Modified Sequence Diagram with Data Access (as implemented)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+hide footbox
+autonumber
+actor ":Shipper" as S
+boundary ":ShipperDeliveryView" as V
+control ":DeliveryController" as DC
+participant ":OrderRepository" as OR
+participant ":DeliveryRepository" as DR
+participant ":ShipperRepository" as SR
+participant ":ComplaintRepository" as CR
+database "PostgreSQL / H2" as DB
+== claimOrder ==
+S -> V : press "Claim"
+V -> DC : claimOrder(orderId, shipperId from session)
+activate DC
+DC -> OR : findByIdForUpdate(orderId)
+OR -> DB : SELECT ... FROM orders WHERE order_id = ? FOR UPDATE
+DC -> DR : existsActiveForOrder(orderId)
+DR -> DB : SELECT COUNT(*) > 0 FROM delivery WHERE order_id = ?
+alt not Ready or already claimed
+  DC --> V : BusinessRuleException("already claimed")
+else
+  DC -> SR : findById(shipperId)
+  SR -> DB : SELECT ... FROM user_account WHERE account_id = ?
+  DC -> DR : save(Delivery.claim(order, shipper, now))
+  DR -> DB : INSERT INTO delivery (...) -- UNIQUE (order_id) backstop
+  DC --> V : DeliveryInfo(Claimed)
+end
+deactivate DC
+== confirmPickup ==
+S -> V : press "Picked up"
+V -> DC : confirmPickup(deliveryId, shipperId)
+activate DC
+DC -> DR : findByIdForUpdate(deliveryId)
+DR -> DB : SELECT ... FROM delivery JOIN orders WHERE delivery_id = ? FOR UPDATE
+DC -> DC : delivery.pickUp(shipperId, now)\n[assertAssignee, order.markPickedUp]
+DC -> DB : COMMIT: UPDATE delivery SET state='PickedUp' ...;\nUPDATE orders SET state='PickedUp'
+deactivate DC
+== confirmDelivery ==
+S -> V : enter cash, press "Delivered"
+V -> DC : confirmDelivery(deliveryId, shipperId, cash)
+activate DC
+DC -> DR : findByIdForUpdate(deliveryId)
+DR -> DB : SELECT ... FOR UPDATE
+DC -> DC : assertAssignee(shipperId)\n(state Delivered: return stored outcome)
+DC -> DC : delivery.deliver(); cashPayment.recordCollection(cash)
+opt cash <> amount due
+  DC -> CR : save(Complaint.system(order, CashDiscrepancy))
+  CR -> DB : INSERT INTO complaint (...)
+end
+DC -> DB : COMMIT: UPDATE delivery, orders, payment
+DC --> V : DeliveryOutcome(Delivered, receiptNo, discrepancy)
+deactivate DC
+== reportFailure ==
+S -> V : choose reason, press "Failed"
+V -> DC : reportFailure(deliveryId, shipperId, reason, note)
+activate DC
+DC -> DR : findByIdForUpdate(deliveryId)
+DC -> DC : assertAssignee; delivery.fail(...)\n[order.markFailed: cash payment Void]
+DC -> CR : save(Complaint.system(order, DeliveryFailure))
+CR -> DB : INSERT INTO complaint (...)
+DC --> V : DeliveryOutcome(Failed, reviewId)
+deactivate DC
+@enduml
