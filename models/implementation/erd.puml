@@ -1,0 +1,142 @@
+@startuml erd
+!include ../style.iuml
+title OFDH Database: Mapping of Persistent Classes to Tables (ERD)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+hide circle
+hide methods
+skinparam linetype ortho
+left to right direction
+
+entity "user_account\n(UserAccount, Customer, LocalCustomer,\nTouristCustomer, StaffMember, KitchenStaff, Shipper)" as ua {
+  * account_id : BIGINT <<PK>>
+  --
+  * account_type : VARCHAR(10) <<discriminator>>
+  * full_name, * email <<UNIQUE>>
+  * password_hash, * status
+  vietnamese_mobile, passport_number, nationality
+  staff_role, vehicle_plate
+  hub_id : BIGINT <<FK hub>>
+}
+entity "delivery_address\n(DeliveryAddress)" as da {
+  * address_id <<PK>>
+  --
+  * customer_id <<FK user_account>>
+  * label, * address_text, * district
+  * address_type, hotel_name, * status
+}
+entity "hub\n(Hub)" as hub {
+  * hub_id <<PK>>
+  --
+  * name <<UNIQUE>>, * district, * address_text
+  * max_active_orders CHECK > 0
+  * opening_time < closing_time
+  * status, updated_by <<FK>>, updated_at
+  archived_at, version
+}
+entity "hub_brand\n(Hub *-* Brand)" as hb {
+  * hub_id <<PK, FK>>
+  * brand_id <<PK, FK>>
+}
+entity "brand\n(Brand)" as br {
+  * brand_id <<PK>>
+  --
+  * name <<UNIQUE>>, * cuisine, * status
+}
+entity "menu_item\n(MenuItem)" as mi {
+  * item_id <<PK>>
+  --
+  * brand_id <<FK>>
+  * name_vi, * name_en, description
+  * price : BIGINT, * status
+}
+entity "hub_menu_item\n(HubMenuItem, association class)" as hmi {
+  * hub_id <<PK, FK>>
+  * item_id <<PK, FK>>
+  --
+  * is_available, * updated_at
+}
+entity "hub_address_distance\n(DistanceProvider fixture, A-19)" as dist {
+  * hub_id <<PK, FK>>
+  * address_id <<PK, FK>>
+  --
+  * distance_km
+}
+entity "voucher\n(Voucher)" as v {
+  * voucher_id <<PK>>
+  --
+  * code <<UNIQUE>>, * discount_type, * discount_value
+  * max_discount, * min_subtotal, * valid_from, * valid_to
+  * usage_limit, * used_count <= usage_limit, * status
+}
+entity "orders\n(Order)" as o {
+  * order_id <<PK>>
+  --
+  * idempotency_key <<UNIQUE>>
+  * customer_id, * hub_id, * address_id <<FK>>
+  voucher_id <<FK>>
+  * state, * placed_at, accepted_at, preparing_at
+  ready_at, closed_at, reject_reason
+  * distance_km, * delivery_address_snapshot
+  * food_subtotal, * delivery_fee, * discount_amount
+  * discount_source, * total_due (CHECK = sum)
+}
+entity "order_line\n(OrderLine, association class)" as ol {
+  * order_line_id <<PK>>
+  --
+  * order_id, * item_id <<FK, UNIQUE pair>>
+  * quantity, * item_name_snapshot
+  * unit_price_snapshot, * line_total, * fulfilment_status
+}
+entity "payment\n(Payment, CashPayment, OnlinePayment)" as p {
+  * payment_id <<PK>>
+  --
+  * order_id <<FK, UNIQUE>>
+  * payment_type <<discriminator>>
+  * amount, * status, * created_at
+  collected_amount, collected_at, discrepancy_note
+  method, provider_reference, captured_at
+}
+entity "delivery\n(Delivery)" as d {
+  * delivery_id <<PK>>
+  --
+  * order_id <<FK, UNIQUE>>
+  * shipper_id <<FK user_account>>
+  * state, * claimed_at, picked_up_at
+  outcome_at, failure_reason, failure_note
+}
+entity "complaint\n(Complaint)" as c {
+  * complaint_id <<PK>>
+  --
+  * order_id <<FK>>, * complaint_type, * raised_by
+  description, * status, * created_at
+  decided_at, decision_reason, decided_by <<FK>>
+}
+entity "refund\n(Refund)" as r {
+  * refund_id <<PK>>
+  --
+  * order_id <<FK>>, complaint_id <<FK>>
+  * amount, * status, * requested_at, completed_at
+}
+
+ua ||--o{ da : keeps
+ua ||--o{ o : places
+hub ||--o{ o : cooks
+da ||--o{ o : delivered to
+v |o--o{ o : applied to
+o ||--|{ ol : contains
+mi ||--o{ ol
+o ||--|| p : settled by
+o ||--o| d : fulfilled by
+ua ||--o{ d : shipper
+o ||--o{ c : concerns
+o ||--o{ r : reversed by
+c |o--o| r : results in
+hub ||--o{ hb
+br ||--o{ hb
+br ||--|{ mi : offers
+hub ||--o{ hmi
+mi ||--o{ hmi
+hub ||--o{ dist
+da ||--o{ dist
+hub |o--o{ ua : kitchen staff work at
+@enduml

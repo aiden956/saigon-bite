@@ -1,0 +1,38 @@
+@startuml package_diagram
+!include ../style.iuml
+title OFDH Subsystem: Package Diagram (three-layer architecture, Java package com.saigonbite.ofdh)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+skinparam packageStyle rectangle
+left to right direction
+
+package "view (View layer)" as V {
+  rectangle "CheckoutView\nShipperDeliveryView\nHubListView, HubFormView\nReportView, CsvExporter\nKitchenQueueView, SignInView\nCurrentUser, ErrorAdvice" as Vc
+  rectangle "templates/*.html\n(Thymeleaf pages)\nstatic/css/app.css" as Vt
+}
+package "controller (use case controllers)" as C {
+  rectangle "PlaceOrderController (UC1)\nDeliveryController (UC2)\nHubAdminController (UC3)\nReportController (UC4)\nKitchenController (S1)\n*Dtos (data passed to the view)" as Cc
+}
+package "domain (Domain layer)" as D {
+  rectangle "Entities: Order, OrderLine, Payment,\nCashPayment, OnlinePayment, Delivery,\nHub, HubMenuItem, MenuItem, Brand, Voucher,\nUserAccount, Customer, Shipper, ...\nComplaint, Refund, DeliveryAddress" as De
+  rectangle "Services and values: PricingPolicy,\nReportBuilder, PriceQuote, HubForm,\nReport, SalesReport, ReportCriteria, ...\nenums (state machines)" as Ds
+}
+package "dataaccess (Data access layer)" as A {
+  rectangle "Spring Data JPA repositories:\nOrderRepository, HubRepository,\nHubMenuItemRepository, VoucherRepository,\nDeliveryRepository, ...\nJdbcReportQueryDao (SQL)" as Ar
+  rectangle "Adapters: DistanceProvider\n(FixtureDistanceProvider)\nPaymentGateway\n(MockPaymentGateway)" as Aa
+}
+package "config" as K {
+  rectangle "AppConfig (Clock)\nWebConfig, RoleInterceptor (NFR2)" as Kc
+}
+database "PostgreSQL 16 / H2\n(db/02_create_tables.sql)" as DB
+
+Vc ..> Cc : calls system operations
+Vc ..> Vt : renders
+Cc ..> De : creates, changes
+Cc ..> Ds
+Cc ..> Ar : loads, saves
+Cc ..> Aa
+Ds ..> Ar : ReportBuilder reads
+Ar ..> De : maps rows to
+Ar ..> DB : SQL / JPA
+K ..> V : guards requests
+@enduml

@@ -1,0 +1,23 @@
+@startuml deployment_diagram
+!include ../style.iuml
+title OFDH Subsystem: Deployment Diagram (Sprint 2 demo)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+node "Client device" as client {
+  artifact "Web browser\n(Chrome, Safari, Edge)" as br
+}
+node "Application host\n(macOS / Windows / Linux, JDK 21+)" as app {
+  artifact "ofdh-app-0.3.0.jar\n(Spring Boot 4.1.2,\nembedded Tomcat :8080)" as jar
+  component "MockPaymentGateway" as gw
+  component "FixtureDistanceProvider" as dp
+}
+node "Database host" as dbh {
+  database "PostgreSQL 16\ndatabase saigonbite\n(profile postgres)" as pg
+}
+database "H2 in memory,\nPostgreSQL mode\n(default profile)" as h2
+br --> jar : HTTP (HTML forms)
+jar --> pg : JDBC :5432
+jar --> h2 : JDBC (same JVM)
+jar ..> gw
+jar ..> dp
+note bottom of h2 : Created at every start from\ndb/02_create_tables.sql and\ndb/03_sample_data.sql
+@enduml
