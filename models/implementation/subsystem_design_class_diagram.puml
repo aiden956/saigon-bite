@@ -1,0 +1,172 @@
+@startuml subsystem_design_class_diagram
+!include ../style.iuml
+title OFDH Subsystem: Design Classes of UC1 to UC4 in Four Layers (as implemented in Sprint 2)
+footer Author: 523H0009 (Lê Duy Hải Đăng)
+hide empty members
+left to right direction
+skinparam nodesep 25
+skinparam ranksep 40
+
+package "view" {
+  class CheckoutView <<boundary>> {
+    +start(addressId, hubId) : "checkout"
+    +quote(...) : "quote"
+    +confirm(...) : "confirmation"
+  }
+  class ShipperDeliveryView <<boundary>> {
+    +page() / claim() / pickup()
+    +deliver(cash) / fail(reason)
+  }
+  class HubListView <<boundary>> {
+    +list(status) : "hub-list"
+  }
+  class HubFormView <<boundary>> {
+    +create(form) / update(id, form)
+    +status(id, pause|resume|archive)
+  }
+  class ReportView <<boundary>> {
+    +run(criteria) : "reports"
+    +export() : text/csv
+  }
+  class CsvExporter <<boundary>> {
+    +toCsv(r : Report) : byte[]
+  }
+  class KitchenQueueView <<boundary>>
+}
+package "controller" {
+  class PlaceOrderController <<control>> {
+    +listEligibleHubs(addressId) : List<HubOption>
+    +getHubMenu(hubId) : HubMenu
+    +priceOrder(d : OrderDraft) : QuoteResult
+    +confirmOrder(c : ConfirmOrderCommand) : OrderConfirmation
+  }
+  class DeliveryController <<control>> {
+    +listReadyOrders(shipperId)
+    +claimOrder(orderId, shipperId)
+    +confirmPickup(deliveryId, shipperId)
+    +confirmDelivery(deliveryId, shipperId, cash)
+    +reportFailure(deliveryId, shipperId, reason, note)
+  }
+  class HubAdminController <<control>> {
+    +listHubs(status) / getHub(id)
+    +createHub(form, adminId)
+    +updateHub(id, form, adminId)
+    +setHubStatus(id, s, adminId)
+    +archiveHub(id, adminId)
+  }
+  class ReportController <<control>> {
+    +getReportOptions()
+    +generateReport(c : ReportCriteria) : Report
+    +exportReport(shown : Report) : byte[]
+  }
+  class KitchenController <<control>> {
+    +accept / reject / startPreparing / markReady
+  }
+}
+package "domain" {
+  class Order <<entity>> {
+    +{static} place(...) : Order
+    +addLine(item, qty)
+    +attachPayment(p, now)
+    +markAccepted/Preparing/Ready/PickedUp/Delivered/Failed
+  }
+  class OrderLine <<entity>>
+  abstract class Payment <<entity>> {
+    +orderClosedWithoutDelivery(rejected)
+  }
+  class CashPayment <<entity>> {
+    +recordCollection(cash, at) : boolean
+  }
+  class OnlinePayment <<entity>>
+  class Delivery <<entity>> {
+    +{static} claim(o, s, now)
+    +pickUp / deliver / fail
+    +assertAssignee(shipperId)
+  }
+  class Hub <<entity>> {
+    +{static} create(f, brands, adminId, now)
+    +updateSettings / pause / resume / archive
+    +acceptsNewOrder(active) : boolean
+    +loadBand(active) : LoadBand
+  }
+  class HubMenuItem <<entity>>
+  class MenuItem <<entity>>
+  class Brand <<entity>>
+  class Voucher <<entity>> {
+    +reasonInvalid(subtotal, on)
+    +discountFor(subtotal) / recordUse()
+  }
+  class Complaint <<entity>> {
+    +{static} system(o, type, text, now)
+  }
+  class PricingPolicy <<service>> {
+    +deliveryFee(km) : long
+    +quote(...) : PriceQuote
+  }
+  class ReportBuilder <<service>> {
+    +build(c : ReportCriteria) : Report
+  }
+  abstract class Report <<value>>
+  class SalesReport <<value>>
+  class HubWorkloadReport <<value>>
+  class DeliveryPerformanceReport <<value>>
+}
+package "dataaccess" {
+  interface OrderRepository
+  interface HubRepository
+  interface HubMenuItemRepository
+  interface VoucherRepository
+  interface DeliveryRepository
+  interface BrandRepository
+  interface ComplaintRepository
+  interface ReportQueryDao
+  class JdbcReportQueryDao
+  interface PaymentGateway
+  class MockPaymentGateway
+  interface DistanceProvider
+  class FixtureDistanceProvider
+}
+CheckoutView --> PlaceOrderController
+ShipperDeliveryView --> DeliveryController
+HubListView --> HubAdminController
+HubFormView --> HubAdminController
+ReportView --> ReportController
+KitchenQueueView --> KitchenController
+ReportController --> CsvExporter
+ReportController --> ReportBuilder
+PlaceOrderController --> PricingPolicy
+PlaceOrderController ..> Order : creates
+PlaceOrderController --> OrderRepository
+PlaceOrderController --> HubRepository
+PlaceOrderController --> HubMenuItemRepository
+PlaceOrderController --> VoucherRepository
+PlaceOrderController --> PaymentGateway
+PlaceOrderController --> DistanceProvider
+DeliveryController ..> Delivery : creates
+DeliveryController --> DeliveryRepository
+DeliveryController --> ComplaintRepository
+HubAdminController ..> Hub : creates
+HubAdminController --> BrandRepository
+KitchenController --> OrderRepository
+ReportBuilder --> ReportQueryDao
+ReportQueryDao <|.. JdbcReportQueryDao
+PaymentGateway <|.. MockPaymentGateway
+DistanceProvider <|.. FixtureDistanceProvider
+Order "1" *--> "1..*" OrderLine
+OrderLine --> "1" MenuItem
+Order "1" --> "1" Payment
+Order --> "1" Hub
+Order --> "0..1" Voucher
+Payment <|-- CashPayment
+Payment <|-- OnlinePayment
+Delivery --> "1" Order
+Complaint --> "1" Order
+Hub "1..*" --> "1..*" Brand
+Hub "1" *-- "0..*" HubMenuItem
+HubMenuItem --> "1" MenuItem
+Brand "1" *-- "1..*" MenuItem
+Report <|-- SalesReport
+Report <|-- HubWorkloadReport
+Report <|-- DeliveryPerformanceReport
+ReportBuilder ..> Report : creates
+@enduml
