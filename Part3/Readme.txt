@@ -13,8 +13,8 @@ Links
   GitHub repository:       https://github.com/aiden956/saigon-bite
   Tagged release:          https://github.com/aiden956/saigon-bite/releases/tag/v0.3.0-sprint2
   Source of the models:    https://github.com/aiden956/saigon-bite/tree/v0.3.0-sprint2/models  (PlantUML .puml)
-  Figma prototype:         STUDENT TO ADD BEFORE SUBMISSION
-  Video:                   follows at the Final submission (TeamG12_Project_for_SaigonBite.mp4)
+  Interactive prototype:   working web application (run locally at http://localhost:8080; see below)
+  Video:                   will be submitted with the Final (Sprint 3) package (TeamG12_Project_for_SaigonBite.mp4)
 
 Run the system (needs JDK 21 or newer)
   git clone https://github.com/aiden956/saigon-bite.git
