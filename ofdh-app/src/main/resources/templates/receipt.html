@@ -1,30 +1,62 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Order details')}"></head>
+<head th:replace="~{fragments :: head('Order ' + ${o.orderId})}"></head>
 <body>
-<header th:replace="~{fragments :: top}"></header>
+<header th:replace="~{fragments :: top('orders')}"></header>
 <main>
-  <h1 th:text="'Order #' + ${o.orderId}">Order</h1>
-  <p class="sub" th:text="${o.hub.name} + ' to ' + ${o.deliveryAddressSnapshot}">hub</p>
-  <div class="card">
-    <p>State: <span class="badge" th:text="${o.state}">s</span>
-       <span class="muted" th:if="${o.rejectReason}" th:text="' Reason: ' + ${o.rejectReason}"></span></p>
-    <table>
-      <tr><th>Item</th><th class="num">Unit price</th><th class="num">Qty</th><th class="num">Line total (VND)</th></tr>
-      <tr th:each="l : ${o.lines}"><td th:text="${l.itemNameSnapshot}">i</td>
-        <td class="num" th:text="${#numbers.formatInteger(l.unitPriceSnapshot, 1, 'COMMA')}">0</td>
-        <td class="num" th:text="${l.quantity}">1</td><td class="num" th:text="${#numbers.formatInteger(l.lineTotal, 1, 'COMMA')}">0</td></tr>
-    </table>
-    <table class="price" style="max-width:420px;margin-top:10px">
-      <tr><td>Food subtotal</td><td class="num" th:text="${#numbers.formatInteger(o.foodSubtotal, 1, 'COMMA')}">0</td></tr>
-      <tr><td>Delivery fee</td><td class="num" th:text="${#numbers.formatInteger(o.deliveryFee, 1, 'COMMA')}">0</td></tr>
-      <tr><td th:text="'Discount (' + ${o.discountSource} + ')'">Discount</td><td class="num" th:text="'- ' + ${#numbers.formatInteger(o.discountAmount, 1, 'COMMA')}">0</td></tr>
-      <tr class="total"><td>Total (VND)</td><td class="num" th:text="${#numbers.formatInteger(o.totalDue, 1, 'COMMA')}">0</td></tr>
-    </table>
-    <p class="muted" th:text="'Payment: ' + ${o.payment.method} + ', ' + ${o.payment.status}">payment</p>
-    <p th:if="${o.state.name() == 'Delivered'}"><span class="badge Active" th:text="'Receipt R-' + ${o.orderId}">R</span></p>
+  <div class="page-head no-print"><div>
+    <h1 th:text="'Order #' + ${o.orderId}">Order #1</h1>
+    <p class="lede" th:text="'Placed ' + ${#temporals.format(o.placedAt, 'dd MMM yyyy')} + ' at ' + ${#temporals.format(o.placedAt, 'HH:mm')} + ', from ' + ${o.hub.name}">placed</p>
   </div>
-  <a class="btn secondary" th:href="@{/customer/orders}">Back to my orders</a>
+  <div class="actions"><a class="btn ghost" th:href="@{/customer/orders}">All orders</a>
+    <button class="btn leaf" type="button" onclick="window.print()">Print receipt</button></div></div>
+
+  <div class="receipt-grid">
+    <div class="stack no-print">
+      <section class="panel">
+        <div class="panel-head"><h2>Progress</h2>
+          <span class="badge" th:classappend="${o.state}"
+                th:text="${o.state.name() == 'PendingKitchen'} ? 'Waiting for kitchen' : (${o.state.name() == 'PickedUp'} ? 'On the way' : ${o.state})">state</span></div>
+        <div th:replace="~{fragments :: tracker(${o.state.name()})}"></div>
+        <div class="alert err" style="margin:20px 0 0" th:if="${o.rejectReason}"><div><b>The kitchen could not take this order</b><span th:text="${o.rejectReason}">reason</span></div></div>
+      </section>
+      <section class="panel">
+        <h2>Delivery</h2>
+        <ul class="route">
+          <li><b th:text="${o.hub.name}">Q1 Hub</b><small th:text="${o.hub.addressText}">address</small></li>
+          <li><b>Your address</b><small th:text="${o.deliveryAddressSnapshot}">address</small></li>
+        </ul>
+        <div class="sum-row"><span>Payment</span>
+          <b th:text="(${o.payment.method.name() == 'Cash'} ? 'Cash on delivery' : (${o.payment.method.name() == 'Card'} ? 'International card' : 'E-wallet')) + ', ' + ${o.payment.status}">Cash, Due</b></div>
+      </section>
+    </div>
+
+    <article class="receipt" aria-label="Receipt">
+      <header>
+        <div class="mark"><svg th:replace="~{fragments :: logo}"></svg>SaigonBite</div>
+        <p th:text="${o.hub.name} + ', ' + ${o.hub.addressText}">hub</p>
+        <p th:text="'Order #' + ${o.orderId} + ', ' + ${#temporals.format(o.placedAt, 'dd/MM/yyyy HH:mm')}">order</p>
+      </header>
+      <div class="r-row r-item" th:each="l : ${o.lines}">
+        <span><span th:text="${l.quantity} + ' × ' + ${l.itemNameSnapshot}">1 × Phở</span>
+          <small th:text="${#numbers.formatInteger(l.unitPriceSnapshot, 1, 'COMMA')} + ' each'">55,000 each</small></span>
+        <span th:text="${#numbers.formatInteger(l.lineTotal, 1, 'COMMA')}">55,000</span></div>
+      <div class="r-sec">
+        <div class="r-row"><span>Food subtotal</span><span th:text="${#numbers.formatInteger(o.foodSubtotal, 1, 'COMMA')}">0</span></div>
+        <div class="r-row"><span>Delivery fee</span><span th:text="${#numbers.formatInteger(o.deliveryFee, 1, 'COMMA')}">0</span></div>
+        <div class="r-row" th:if="${o.discountAmount > 0}"><span th:text="${o.discountSource.name() == 'Voucher'} ? 'Voucher discount' : 'Quiet hub discount'">Discount</span>
+          <span th:text="'−' + ${#numbers.formatInteger(o.discountAmount, 1, 'COMMA')}">0</span></div>
+        <div class="r-row r-total"><span>Total (VND)</span><span th:text="${#numbers.formatInteger(o.totalDue, 1, 'COMMA')}">0</span></div>
+      </div>
+      <div class="r-sec">
+        <div class="r-row"><span>Payment</span><span th:text="${o.payment.method.name() == 'Cash'} ? 'Cash on delivery' : ${o.payment.method}">Cash</span></div>
+        <div class="r-row"><span>Status</span><span th:text="${o.payment.status}">Due</span></div>
+        <div class="r-row"><span>Deliver to</span><span style="text-align:right;white-space:normal" th:text="${o.deliveryAddressSnapshot}">addr</span></div>
+      </div>
+      <div class="stamp" th:if="${o.state.name() == 'Delivered'}"><span th:text="'Delivered, receipt R-' + ${o.orderId}">DELIVERED</span></div>
+      <p class="muted" style="text-align:center;margin:14px 0 0" th:unless="${o.state.name() == 'Delivered'}">The receipt number is issued when the order is delivered.</p>
+    </article>
+  </div>
 </main>
 <footer th:replace="~{fragments :: foot}"></footer>
 </body>

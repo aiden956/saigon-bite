@@ -1,28 +1,43 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Confirmation')}"></head>
+<head th:replace="~{fragments :: head('Order confirmed')}"></head>
 <body>
-<header th:replace="~{fragments :: top}"></header>
-<main>
-  <h1>Confirmation</h1>
-  <ul class="steps"><li>1 Address</li><li>2 Hub</li><li>3 Items and voucher</li><li>4 Price and payment</li><li class="on">5 Confirmation</li></ul>
-  <div class="card" th:if="${c.placed()}">
-    <div class="alert ok" th:text="${c.outcome.name() == 'AlreadyPlaced'} ? 'This order was already placed; here it is again (no duplicate was created).' : 'Your order has been placed.'">ok</div>
-    <table class="price" style="max-width:420px">
-      <tr><td>Order ID</td><td class="num" th:text="'#' + ${c.orderId}">#1</td></tr>
-      <tr><td>State</td><td class="num"><span class="badge" th:text="${c.state}">PendingKitchen</span></td></tr>
-      <tr class="total"><td>Amount</td><td class="num" th:text="${#numbers.formatInteger(c.total, 1, 'COMMA')} + ' VND'">0</td></tr>
-    </table>
-    <p><a class="btn" th:href="@{/customer/orders/{id}(id=${c.orderId})}">Track this order</a></p>
-  </div>
-  <div class="card" th:unless="${c.placed()}">
-    <div class="alert err"><b th:text="${c.outcome.name() == 'PaymentFailed'} ? 'Payment failed. No order was placed.' : 'The order was not placed.'">x</b>
-      <ul><li th:each="r : ${c.reasons}" th:text="${r}">r</li></ul></div>
-    <table th:unless="${#lists.isEmpty(c.alternatives)}"><tr><th>Quieter hub</th><th class="num">Distance</th><th></th></tr>
-      <tr th:each="h : ${c.alternatives}"><td th:text="${h.name}">hub</td><td class="num" th:text="${h.distanceKm + ' km'}">km</td>
-        <td class="right"><a class="btn" th:href="@{/customer/order(addressId=${addressId},hubId=${h.hubId})}">Order here</a></td></tr></table>
-    <p><a class="btn secondary" th:href="@{/customer/order(addressId=${addressId})}">Start again</a></p>
-  </div>
+<header th:replace="~{fragments :: top('order')}"></header>
+<main class="narrow">
+  <ol class="steps" aria-label="Progress" th:if="${c.placed()}"><li class="done">Address</li><li class="done">Hub</li><li class="done">Cart</li><li class="done">Price and payment</li><li class="on">Confirmed</li></ol>
+
+  <section class="panel" th:if="${c.placed()}">
+    <div class="hero-ok"><div class="seal" aria-hidden="true">✓</div>
+      <h1 th:text="${c.outcome.name() == 'AlreadyPlaced'} ? 'Already placed' : 'Order placed'">Order placed</h1>
+      <p th:text="${c.outcome.name() == 'AlreadyPlaced'} ? 'You confirmed this order before, so no second order was made. Here it is.' : 'The kitchen has your order. We will show each step here.'">text</p></div>
+    <div class="kv">
+      <div><span>Order</span><b th:text="'#' + ${c.orderId}">#1</b></div>
+      <div><span>Status</span><b><span class="badge" th:classappend="${c.state}" th:text="${c.state == 'PendingKitchen'} ? 'Waiting for kitchen' : ${c.state}">s</span></b></div>
+      <div><span>Total</span><b th:text="${#numbers.formatInteger(c.total, 1, 'COMMA')} + ' VND'">0</b></div>
+    </div>
+    <div th:replace="~{fragments :: tracker(${c.state})}"></div>
+    <div class="actions" style="margin-top:26px;justify-content:center">
+      <a class="btn" th:href="@{/customer/orders/{id}(id=${c.orderId})}">Track this order</a>
+      <a class="btn ghost" th:href="@{/customer/order(addressId=${addressId})}">Order something else</a>
+    </div>
+  </section>
+
+  <section class="panel" th:unless="${c.placed()}">
+    <div class="hero-ok fail"><div class="seal" aria-hidden="true">!</div>
+      <h1 th:switch="${c.outcome.name()}"><span th:case="'PaymentFailed'">Payment declined</span><span th:case="'PriceChanged'">The price has changed</span><span th:case="*">Order not placed</span></h1>
+      <p th:text="${c.outcome.name() == 'PaymentFailed'} ? 'Nothing was charged and no order was made. Try another card or pay cash.' : 'Nothing was charged and no order was made.'">text</p></div>
+    <div class="alert err" style="margin-top:20px" th:unless="${#lists.isEmpty(c.reasons)}"><div><b>Details</b><ul><li th:each="r : ${c.reasons}" th:text="${r}">r</li></ul></div></div>
+    <th:block th:unless="${#lists.isEmpty(c.alternatives)}">
+      <h2>Quieter hubs nearby</h2>
+      <div class="pick-grid">
+        <a class="pick" th:each="h : ${c.alternatives}" th:href="@{/customer/order(addressId=${addressId},hubId=${h.hubId})}">
+          <h3 th:text="${h.name}">hub</h3>
+          <div class="hub-meta"><span><b th:text="${h.distanceKm}">km</b> km away</span><span class="badge" th:classappend="${h.loadBand}" th:text="${h.loadBand}">band</span></div>
+          <p class="note">Order from this hub</p></a>
+      </div>
+    </th:block>
+    <div class="actions" style="margin-top:22px;justify-content:center"><a class="btn" th:href="@{/customer/order(addressId=${addressId})}">Start again</a></div>
+  </section>
 </main>
 <footer th:replace="~{fragments :: foot}"></footer>
 </body>

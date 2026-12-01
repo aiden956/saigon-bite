@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Kitchen queue')}"></head>
 <body>
-<header th:replace="~{fragments :: top}"></header>
+<header th:replace="~{fragments :: top('')}"></header>
 <main>
   <h1>Kitchen queue</h1>
   <p class="sub">Support flow S1: accept or reject new orders, then mark them preparing and ready for a shipper.</p>

@@ -2,46 +2,79 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Price and payment')}"></head>
 <body>
-<header th:replace="~{fragments :: top}"></header>
+<header th:replace="~{fragments :: top('order')}"></header>
 <main>
-  <h1>Price and payment</h1>
-  <ul class="steps"><li>1 Address</li><li>2 Hub</li><li>3 Items and voucher</li><li class="on">4 Price and payment</li><li>5 Confirmation</li></ul>
-  <div class="alert err" th:unless="${result.ok()}"><b>This order cannot be placed:</b>
-    <ul><li th:each="r : ${result.reasons}" th:text="${r}">reason</li></ul></div>
-  <div class="card" th:if="${!result.ok() and !#lists.isEmpty(result.alternatives)}">
-    <h2>Quieter hubs that can take your order</h2>
-    <table><tr><th>Hub</th><th class="num">Distance</th><th>Load</th><th></th></tr>
-      <tr th:each="h : ${result.alternatives}"><td th:text="${h.name}">hub</td><td class="num" th:text="${h.distanceKm + ' km'}">km</td>
-        <td><span class="badge" th:classappend="${h.loadBand}" th:text="${h.loadBand}">band</span></td>
-        <td class="right"><a class="btn" th:href="@{/customer/order(addressId=${addressId},hubId=${h.hubId})}">Order from this hub</a></td></tr>
-    </table>
-  </div>
-  <p th:unless="${result.ok()}"><a class="btn secondary" th:href="@{/customer/order(addressId=${addressId},hubId=${hubId})}">Back to the menu</a></p>
+  <div class="page-head"><div>
+    <h1 th:text="${result.ok()} ? 'Check your order and pay' : 'This order cannot be placed yet'">Check your order and pay</h1>
+    <p class="lede" th:text="${result.ok()} ? 'This is the full price, delivery included. Choose how to pay and confirm.' : 'Fix the points below, or order from a quieter hub.'">lede</p>
+  </div></div>
+  <ol class="steps" aria-label="Progress"><li class="done">Address</li><li class="done">Hub</li><li class="done">Cart</li><li class="on">Price and payment</li><li>Confirmed</li></ol>
 
-  <form th:if="${result.ok()}" method="post" th:action="@{/customer/order/confirm}" class="card">
-    <h2>Your price</h2>
-    <table class="price" style="max-width:420px">
-      <tr><td>Food subtotal</td><td class="num" th:text="${#numbers.formatInteger(result.quote.foodSubtotal, 1, 'COMMA')} + ' VND'">0</td></tr>
-      <tr><td th:text="'Delivery fee (' + ${result.quote.distanceKm} + ' km)'">Delivery fee</td>
-          <td class="num" th:text="${#numbers.formatInteger(result.quote.deliveryFee, 1, 'COMMA')} + ' VND'">0</td></tr>
-      <tr><td th:text="'Discount (' + ${result.quote.discountSource} + ')'">Discount</td>
-          <td class="num" th:text="'- ' + ${#numbers.formatInteger(result.quote.discount, 1, 'COMMA')} + ' VND'">0</td></tr>
-      <tr class="total"><td>Total</td><td class="num" th:text="${#numbers.formatInteger(result.quote.total, 1, 'COMMA')} + ' VND'">0</td></tr>
-    </table>
+  <th:block th:unless="${result.ok()}">
+    <div class="alert err" role="alert"><div><b>What needs fixing</b><ul><li th:each="r : ${result.reasons}" th:text="${r}">reason</li></ul></div></div>
+    <section class="panel" th:unless="${#lists.isEmpty(result.alternatives)}">
+      <div class="panel-head"><h2>Quieter hubs that can take this order</h2></div>
+      <div class="pick-grid">
+        <a class="pick" th:each="h : ${result.alternatives}" th:href="@{/customer/order(addressId=${addressId},hubId=${h.hubId})}">
+          <h3 th:text="${h.name}">hub</h3>
+          <div class="hub-meta"><span><b th:text="${h.distanceKm}">km</b> km away</span><span class="badge" th:classappend="${h.loadBand}" th:text="${h.loadBand}">band</span></div>
+          <div class="meter" th:classappend="${h.loadBand}" th:style="'--pct:' + ${h.loadPercent}"><i></i></div>
+          <p class="note">Order from this hub instead</p>
+        </a>
+      </div>
+    </section>
+    <p class="actions" style="margin-top:18px"><a class="btn ghost" th:href="@{/customer/order(addressId=${addressId},hubId=${hubId})}">Back to the menu</a></p>
+  </th:block>
+
+  <form th:if="${result.ok()}" method="post" th:action="@{/customer/order/confirm}" class="split">
     <input type="hidden" name="key" th:value="${key}"><input type="hidden" name="addressId" th:value="${addressId}">
     <input type="hidden" name="hubId" th:value="${hubId}"><input type="hidden" name="voucherCode" th:value="${voucherCode}">
     <input type="hidden" name="shownTotal" th:value="${result.quote.total}">
     <input type="hidden" th:each="l : ${lines}" th:name="'qty_' + ${l.itemId}" th:value="${l.quantity}">
-    <h2>Payment</h2>
-    <div class="grid">
-      <div><label>Method</label>
-        <select name="method"><option th:each="m : ${methods}" th:value="${m}"
-          th:text="${m.name() == 'Cash'} ? 'Cash on delivery' : (${m.name() == 'Card'} ? 'International card' : 'Local e-wallet')">m</option></select></div>
-      <div><label>Card or wallet number (online only, never stored)</label><input type="text" name="token" placeholder="4242 4242 4242 4242"></div>
+
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-head"><h2>How do you want to pay?</h2></div>
+        <div class="pay-options" role="radiogroup" aria-label="Payment method">
+          <label class="pay" th:each="m, it : ${methods}">
+            <input type="radio" name="method" th:value="${m}" th:checked="${it.first}">
+            <span class="pay-icon" aria-hidden="true" th:switch="${m.name()}">
+              <svg th:case="'Cash'" viewBox="0 0 24 24" fill="none" stroke="#2f8a57" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+              <svg th:case="'Card'" viewBox="0 0 24 24" fill="none" stroke="#2563a8" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+              <svg th:case="*" viewBox="0 0 24 24" fill="none" stroke="#d7372a" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+            </span>
+            <span><b th:text="${m.name() == 'Cash'} ? 'Cash on delivery' : (${m.name() == 'Card'} ? 'International card' : 'Vietnamese e-wallet')">Cash</b>
+              <span th:text="${m.name() == 'Cash'} ? 'Pay the shipper when the food arrives.' : (${m.name() == 'Card'} ? 'Visa or Mastercard, charged now.' : 'Charged now from your e-wallet.')">desc</span></span>
+          </label>
+        </div>
+        <label class="field token-field" style="margin-top:16px"><span data-token-label>Card or e-wallet number</span>
+          <input type="text" name="token" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242">
+          <small>Used once for this payment and never stored. In this demo a number ending in 0002 is declined.</small></label>
+        <p class="muted" style="margin:12px 0 0">Everyone can pay cash. Local customers can also use a Vietnamese e-wallet, and visitors an international card.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Your order</h2>
+          <a th:href="@{/customer/order(addressId=${addressId},hubId=${hubId})}">Change items</a></div>
+        <ul class="cart-lines" style="margin:0">
+          <li th:each="c : ${cart}"><span class="q" th:text="${c.quantity} + '×'">1×</span>
+            <span class="n"><b lang="vi" th:text="${c.nameVi}">Phở</b><br><span class="muted" th:text="${c.brand} + ', ' + ${c.nameEn}">brand</span></span>
+            <span class="p" th:text="${#numbers.formatInteger(c.lineTotal(), 1, 'COMMA')}">0</span></li>
+        </ul>
+      </section>
     </div>
-    <p class="muted">Mock gateway: a number ending in 0002 is declined.</p>
-    <p><button class="btn" type="submit">Confirm order</button>
-       <a class="btn secondary" th:href="@{/customer/order(addressId=${addressId},hubId=${hubId})}">Change items</a></p>
+
+    <aside class="panel sticky" aria-label="Price">
+      <h2>Price</h2>
+      <div class="sum-row"><span>Food subtotal</span><b th:text="${#numbers.formatInteger(result.quote.foodSubtotal, 1, 'COMMA')} + ' VND'">0</b></div>
+      <div class="sum-row"><span th:text="'Delivery, ' + ${result.quote.distanceKm} + ' km'">Delivery</span><b th:text="${#numbers.formatInteger(result.quote.deliveryFee, 1, 'COMMA')} + ' VND'">0</b></div>
+      <div class="sum-row discount" th:if="${result.quote.discount > 0}">
+        <span th:text="${result.quote.discountSource.name() == 'Voucher'} ? 'Voucher ' + ${voucherCode} : 'Quiet hub, 5 % off'">Discount</span>
+        <b th:text="'− ' + ${#numbers.formatInteger(result.quote.discount, 1, 'COMMA')} + ' VND'">0</b></div>
+      <div class="sum-row total"><span>Total</span><span class="num" th:text="${#numbers.formatInteger(result.quote.total, 1, 'COMMA')} + ' VND'">0</span></div>
+      <button class="btn big block" type="submit" style="margin-top:18px">Confirm order</button>
+      <p class="hint">If prices change before you confirm, we show the new total first and charge nothing.</p>
+    </aside>
   </form>
 </main>
 <footer th:replace="~{fragments :: foot}"></footer>

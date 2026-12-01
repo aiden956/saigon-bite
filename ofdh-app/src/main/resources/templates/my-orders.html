@@ -2,23 +2,25 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('My orders')}"></head>
 <body>
-<header th:replace="~{fragments :: top}"></header>
+<header th:replace="~{fragments :: top('orders')}"></header>
 <main>
-  <h1>My orders</h1>
-  <p class="sub">The state shown is the stored state of each order.</p>
+  <div class="page-head"><div>
+    <h1>My orders</h1>
+    <p class="lede">Your latest 30 orders. Open one to follow it or print the receipt.</p>
+  </div><a class="btn" th:href="@{/customer/order}">Order food</a></div>
   <div th:replace="~{fragments :: alerts}"></div>
-  <div class="card">
-    <table>
-      <tr><th>Order</th><th>Placed</th><th>Hub</th><th>State</th><th>Payment</th><th class="num">Total (VND)</th><th></th></tr>
-      <tr th:each="o : ${orders}">
-        <td th:text="'#' + ${o.orderId}">#</td><td th:text="${#temporals.format(o.placedAt, 'dd MMM HH:mm')}">t</td>
-        <td th:text="${o.hub.name}">hub</td><td><span class="badge" th:text="${o.state}">s</span></td>
-        <td th:text="${o.payment.method + ' / ' + o.payment.status}">p</td>
-        <td class="num" th:text="${#numbers.formatInteger(o.totalDue, 1, 'COMMA')}">0</td>
-        <td class="right"><a class="btn secondary" th:href="@{/customer/orders/{id}(id=${o.orderId})}">Details</a></td>
-      </tr>
-    </table>
+  <div class="order-list" th:unless="${#lists.isEmpty(orders)}">
+    <a class="order-row" th:each="o : ${orders}" th:href="@{/customer/orders/{id}(id=${o.orderId})}">
+      <span class="ord-no" th:text="'#' + ${o.orderId}">#1</span>
+      <span class="ord-main"><b th:text="${o.hub.name}">Q1 Hub</b>
+        <span th:text="${#temporals.format(o.placedAt, 'dd MMM yyyy, HH:mm')} + ', ' + ${o.payment.method.name() == 'Cash' ? 'Cash on delivery' : o.payment.method}">date</span></span>
+      <span class="badge" th:classappend="${o.state}"
+            th:text="${o.state.name() == 'PendingKitchen'} ? 'Waiting for kitchen' : (${o.state.name() == 'PickedUp'} ? 'On the way' : ${o.state})">state</span>
+      <span class="ord-total"><span th:text="${o.payment.status}">Paid</span><th:block th:text="${#numbers.formatInteger(o.totalDue, 1, 'COMMA')} + ' VND'">0</th:block></span>
+    </a>
   </div>
+  <div class="panel empty" th:if="${#lists.isEmpty(orders)}"><b>No orders yet</b>Your orders will show up here after you place the first one.
+    <p style="margin-top:14px"><a class="btn" th:href="@{/customer/order}">Order food</a></p></div>
 </main>
 <footer th:replace="~{fragments :: foot}"></footer>
 </body>

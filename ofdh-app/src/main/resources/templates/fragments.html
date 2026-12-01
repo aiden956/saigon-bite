@@ -2,30 +2,72 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(title)">
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title th:text="${title} + ' | SaigonBite OFDH'">OFDH</title>
+  <title th:text="${title} + ' · SaigonBite'">SaigonBite</title>
+  <meta name="theme-color" content="#0e3b2c">
+  <link rel="icon" th:href="@{/img/favicon.svg}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
-<header th:fragment="top" class="top">
-  <div class="logo">Saigon<span>Bite</span> OFDH</div>
-  <nav th:with="u=${session.currentUser}">
-    <th:block th:if="${u != null and u.role == 'Customer'}"><a th:href="@{/customer/order}">Place an order</a><a th:href="@{/customer/orders}">My orders</a></th:block>
-    <th:block th:if="${u != null and u.role == 'Kitchen'}"><a th:href="@{/kitchen}">Kitchen queue</a></th:block>
-    <th:block th:if="${u != null and u.role == 'Shipper'}"><a th:href="@{/shipper}">Deliveries</a></th:block>
-    <th:block th:if="${u != null and u.role == 'Admin'}"><a th:href="@{/admin/hubs}">Hubs</a><a th:href="@{/admin/hubs/new}">New hub</a></th:block>
-    <th:block th:if="${u != null and u.role == 'Manager'}"><a th:href="@{/manager/reports}">Reports</a></th:block>
-  </nav>
-  <div class="who" th:with="u=${session.currentUser}">
-    <span th:if="${u != null}" th:text="${u.fullName + ' (' + u.role + ')'}">user</span>
-    <a th:if="${u != null}" th:href="@{/signout}">Switch user</a>
+
+<!-- Logo: a bowl with chopsticks. -->
+<svg th:fragment="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#f0b429"/>
+  <path d="M19 6l8-3M20 9l8-2.5" stroke="#0e3b2c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M5 15h22c-.6 6.5-5 10-11 10S5.6 21.5 5 15z" fill="#0e3b2c"/><path d="M8 18.5h16" stroke="#d7372a" stroke-width="1.6" stroke-dasharray="2.4 2"/></svg>
+
+<header th:fragment="top(active)" class="appbar" th:with="u=${session.currentUser}">
+  <div class="appbar-in">
+    <a class="mark" th:href="@{/}"><svg th:replace="~{fragments :: logo}"></svg>SaigonBite<small>OFDH</small></a>
+    <nav class="appnav" aria-label="Main" th:if="${u != null}">
+      <th:block th:if="${u.role == 'Customer'}">
+        <a th:href="@{/customer/order}" th:classappend="${active == 'order'} ? 'on'">Order food</a>
+        <a th:href="@{/customer/orders}" th:classappend="${active == 'orders'} ? 'on'">My orders</a></th:block>
+      <th:block th:if="${u.role == 'Kitchen'}"><a th:href="@{/kitchen}" class="on">Kitchen display</a></th:block>
+      <th:block th:if="${u.role == 'Shipper'}"><a th:href="@{/shipper}" class="on">Deliveries</a></th:block>
+      <th:block th:if="${u.role == 'Admin'}">
+        <a th:href="@{/admin/hubs}" th:classappend="${active == 'hubs'} ? 'on'">Hubs</a>
+        <a th:href="@{/admin/hubs/new}" th:classappend="${active == 'newhub'} ? 'on'">New hub</a></th:block>
+      <th:block th:if="${u.role == 'Manager'}"><a th:href="@{/manager/reports}" class="on">Reports</a></th:block>
+    </nav>
+    <div class="who" th:if="${u != null}">
+      <span class="avatar" th:text="${u.fullName.substring(0, 1) + u.fullName.substring(u.fullName.lastIndexOf(' ') + 1, u.fullName.lastIndexOf(' ') + 2)}">AB</span>
+      <span class="who-name"><b th:text="${u.fullName}">Name</b><span th:text="${u.role == 'Kitchen'} ? 'Kitchen staff' : ${u.role}">Role</span></span>
+      <a class="switch" th:href="@{/signout}">Switch account</a>
+    </div>
   </div>
 </header>
-<div th:fragment="alerts">
-  <div class="alert ok" th:if="${message}" th:text="${message}">ok</div>
-  <div class="alert warn" th:if="${warning}" th:text="${warning}">warn</div>
-  <div class="alert warn" th:if="${warnings != null and !#lists.isEmpty(warnings)}"><ul><li th:each="w : ${warnings}" th:text="${w}">w</li></ul></div>
-  <div class="alert err" th:if="${errors != null and !#lists.isEmpty(errors)}"><b>Not saved:</b><ul><li th:each="e : ${errors}" th:text="${e}">e</li></ul></div>
+
+<div th:fragment="alerts" th:remove="tag">
+  <div class="toasts" role="status" aria-live="polite" th:if="${message}">
+    <div class="toast"><span th:text="${message}">Saved.</span><button type="button" aria-label="Dismiss">×</button></div>
+  </div>
+  <div class="alert warn" role="status" th:if="${warning}"><span th:text="${warning}">warn</span></div>
+  <div class="alert warn" role="status" th:if="${warnings != null and !#lists.isEmpty(warnings)}">
+    <div><b>Saved, with a warning</b><ul><li th:each="w : ${warnings}" th:text="${w}">w</li></ul></div></div>
+  <div class="alert err" role="alert" th:if="${errors != null and !#lists.isEmpty(errors)}">
+    <div><b>That did not go through</b><ul><li th:each="e : ${errors}" th:text="${e}">e</li></ul></div></div>
 </div>
-<footer th:fragment="foot">OFDH Sprint 2 increment, Team G12 (523H0009). Synthetic demo data only; payments use a mock gateway.</footer>
+
+<!-- Order progress: the happy path of the Order state machine; Rejected, Cancelled and Failed stop it. -->
+<div th:fragment="tracker(state)" th:with="flow=${ {'PendingKitchen','Accepted','Preparing','Ready','PickedUp','Delivered'} },
+     labels=${ {'Placed','Accepted','Cooking','Ready','On the way','Delivered'} }, idx=${flow.indexOf(state)},
+     stopAt=${state == 'Rejected' or state == 'Cancelled'} ? 0 : (${state == 'Failed'} ? 4 : -1)" th:remove="tag">
+  <ol class="tracker" th:classappend="${stopAt >= 0} ? 'stopped'">
+    <li th:each="s, it : ${flow}" th:with="pos=${stopAt >= 0} ? ${stopAt} : ${idx}"
+        th:classappend="${it.index < pos or (stopAt < 0 and state == 'Delivered')} ? 'done' : (${it.index == pos} ? 'now')">
+      <i></i><span th:text="${it.index == pos and stopAt >= 0} ? ${state == 'Failed' ? 'Delivery failed' : state} : ${labels[it.index]}">step</span></li>
+  </ol>
+</div>
+
+<footer th:fragment="foot" class="appfoot">SaigonBite OFDH, Team G12 (523H0009). Demo data only; card and wallet payments go through a mock gateway.</footer>
+
+<div th:fragment="confirm-dialog" th:remove="tag">
+  <dialog class="confirm" id="confirm-dialog">
+    <form method="dialog"><h2 data-title>Are you sure?</h2><p data-body></p>
+      <div class="actions"><button class="btn ghost" value="cancel">Keep as is</button><button class="btn" value="ok" data-ok>Confirm</button></div></form>
+  </dialog>
+</div>
 </body>
 </html>

@@ -42,7 +42,9 @@ public class CheckoutView {
             model.addAttribute("hubs", controller.listEligibleHubs(addressId)); // showHubs
         }
         if (addressId != null && hubId != null) {
-            model.addAttribute("menu", controller.getHubMenu(hubId)); // showMenu
+            HubMenu menu = controller.getHubMenu(hubId); // showMenu
+            model.addAttribute("menu", menu);
+            model.addAttribute("brands", menu.items().stream().map(MenuEntry::brand).distinct().toList());
             model.addAttribute("hubId", hubId);
         }
         return "checkout";
@@ -57,8 +59,10 @@ public class CheckoutView {
         model.addAttribute("result", q); // showQuote or showErrors
         model.addAttribute("addressId", addressId);
         model.addAttribute("hubId", hubId);
-        model.addAttribute("menu", controller.getHubMenu(hubId));
+        HubMenu menu = controller.getHubMenu(hubId);
+        model.addAttribute("menu", menu);
         model.addAttribute("lines", lines);
+        model.addAttribute("cart", cartLines(menu, lines));
         model.addAttribute("voucherCode", voucherCode);
         model.addAttribute("key", UUID.randomUUID().toString()); // idempotency key for this quote
         model.addAttribute("methods", controller.paymentMethodsFor(user.accountId(), addressId));
@@ -97,6 +101,20 @@ public class CheckoutView {
         o.getHub().getName();
         model.addAttribute("o", o);
         return "receipt";
+    }
+
+    /** Display rows for the order summary next to the price: the menu entry of each line with its quantity. */
+    public record CartLine(String brand, String nameVi, String nameEn, int quantity, long unitPrice) {
+        public long lineTotal() { return unitPrice * quantity; }
+    }
+
+    static List<CartLine> cartLines(HubMenu menu, List<LineRequest> lines) {
+        Map<Long, MenuEntry> byId = new HashMap<>();
+        menu.items().forEach(m -> byId.put(m.itemId(), m));
+        return lines.stream().filter(l -> byId.containsKey(l.itemId())).map(l -> {
+            MenuEntry m = byId.get(l.itemId());
+            return new CartLine(m.brand(), m.nameVi(), m.nameEn(), l.quantity(), m.price());
+        }).toList();
     }
 
     /** Cart quantities arrive as qty_<itemId> fields. */

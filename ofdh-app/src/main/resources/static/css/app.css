@@ -477,3 +477,4 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .c1 { background: var(--leaf); } .c2 { background: var(--turmeric); } .c3 { background: var(--chili); } .c4 { background: #8fb9a6; }
 .bar .ref { position: relative; }
 .report-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+input[name=voucherCode]::placeholder { text-transform: none; }

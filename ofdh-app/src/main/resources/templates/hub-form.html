@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Hub')}"></head>
 <body>
-<header th:replace="~{fragments :: top}"></header>
+<header th:replace="~{fragments :: top('')}"></header>
 <main>
   <h1 th:text="${detail == null} ? 'New hub' : ${detail.name}">Hub</h1>
   <p class="sub" th:if="${detail != null}">
