@@ -1,6 +1,10 @@
 package com.saigonbite.ofdh.view;
 
 import com.saigonbite.ofdh.controller.KitchenController;
+import com.saigonbite.ofdh.dataaccess.HubRepository;
+import com.saigonbite.ofdh.dataaccess.OrderRepository;
+import com.saigonbite.ofdh.domain.Hub;
+import com.saigonbite.ofdh.domain.LoadBand;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -12,9 +16,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/kitchen")
 public class KitchenQueueView {
     private final KitchenController controller;
+    private final HubRepository hubs;
+    private final OrderRepository orders;
 
-    public KitchenQueueView(KitchenController controller) {
+    /** The capacity bar at the top of the kitchen display: accepted + preparing orders against the hub capacity (A-03). */
+    public record KitchenLoad(String hubName, int activeOrders, int capacity, LoadBand loadBand, int loadPercent) {}
+
+    public KitchenQueueView(KitchenController controller, HubRepository hubs, OrderRepository orders) {
         this.controller = controller;
+        this.hubs = hubs;
+        this.orders = orders;
     }
 
     @GetMapping
@@ -22,6 +33,10 @@ public class KitchenQueueView {
     public String queue(@SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, Model model) {
         model.addAttribute("rows", controller.queue(user.hubId()));
         model.addAttribute("menu", controller.menu(user.hubId()));
+        Hub hub = hubs.findById(user.hubId()).orElseThrow();
+        int active = orders.countActiveByHub(hub.getHubId());
+        model.addAttribute("load", new KitchenLoad(hub.getName(), active, hub.getMaxActiveOrders(), hub.loadBand(active),
+                hub.loadPercent(active)));
         return "kitchen";
     }
 

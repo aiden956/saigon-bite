@@ -1,44 +1,65 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Kitchen queue')}"></head>
+<head th:replace="~{fragments :: head('Kitchen display')}"></head>
 <body>
-<header th:replace="~{fragments :: top('')}"></header>
+<header th:replace="~{fragments :: top('kitchen')}"></header>
 <main>
-  <h1>Kitchen queue</h1>
-  <p class="sub">Support flow S1: accept or reject new orders, then mark them preparing and ready for a shipper.</p>
+  <div class="kds-head">
+    <div>
+      <h1 th:text="${load.hubName} + ' kitchen'">Q1 Hub kitchen</h1>
+      <p class="lede">New orders wait on the left. Accept, cook and mark them ready; shippers see them as soon as they are ready.</p>
+    </div>
+    <div class="capacity">
+      <div class="top"><span>Cooking now</span><span><b th:text="${load.activeOrders}">2</b> of <th:block th:text="${load.capacity}">8</th:block></span></div>
+      <div class="meter lg" th:classappend="${load.loadBand}" th:style="'--pct:' + ${load.loadPercent}"><i></i></div>
+      <div class="foot" th:switch="${load.loadBand.name()}">
+        <span th:case="'Busy'">Full. New orders cannot be accepted until one is ready.</span>
+        <span th:case="'Quiet'">Quiet. Customers get 5 % off orders from this hub.</span>
+        <span th:case="*" th:text="${load.loadPercent} + ' % of capacity in use'">50 %</span></div>
+    </div>
+  </div>
   <div th:replace="~{fragments :: alerts}"></div>
-  <div class="card">
-    <table>
-      <tr><th>Order</th><th>Placed</th><th>Items</th><th>Payment</th><th class="num">Total</th><th>State</th><th>Actions</th></tr>
-      <tr th:each="r : ${rows}">
-        <td th:text="'#' + ${r.orderId}">#</td><td th:text="${r.placedAt}">t</td><td th:text="${r.items}">items</td>
-        <td th:text="${r.method}">m</td><td class="num" th:text="${#numbers.formatInteger(r.totalDue, 1, 'COMMA')}">0</td>
-        <td><span class="badge" th:text="${r.state}">s</span></td>
-        <td>
-          <th:block th:if="${r.state.name() == 'PendingKitchen'}">
-            <form class="inline" method="post" th:action="@{/kitchen/orders/{id}/accept(id=${r.orderId})}"><button class="btn teal">Accept</button></form>
-            <form class="inline" method="post" th:action="@{/kitchen/orders/{id}/reject(id=${r.orderId})}">
-              <input type="text" name="reason" placeholder="Reason" style="width:120px"><button class="btn danger">Reject</button></form>
-          </th:block>
-          <form th:if="${r.state.name() == 'Accepted'}" class="inline" method="post" th:action="@{/kitchen/orders/{id}/prepare(id=${r.orderId})}"><button class="btn">Start preparing</button></form>
-          <form th:if="${r.state.name() == 'Preparing'}" class="inline" method="post" th:action="@{/kitchen/orders/{id}/ready(id=${r.orderId})}"><button class="btn">Mark ready</button></form>
-          <span th:if="${r.state.name() == 'Ready'}" class="muted">Waiting for a shipper</span>
-        </td>
-      </tr>
-      <tr th:if="${#lists.isEmpty(rows)}"><td colspan="7" class="muted">No open orders.</td></tr>
-    </table>
+
+  <div class="kds" th:with="lanes=${ {'PendingKitchen','Accepted','Preparing','Ready'} }, titles=${ {'New','Accepted','Cooking','Ready for pickup'} }">
+    <section class="lane" th:each="lane, it : ${lanes}" th:classappend="${lane}" th:with="list=${rows.?[state.name() == '__${lane}__']}">
+      <div class="lane-head"><span th:text="${titles[it.index]}">New</span><span class="n" th:text="${#lists.size(list)}">0</span></div>
+      <article class="ticket" th:each="r : ${list}">
+        <div class="ticket-head"><b th:text="'#' + ${r.orderId}">#12</b>
+          <span th:text="'Placed ' + ${#strings.substring(r.placedAt, 0, 5)}">10:20</span></div>
+        <ul><li th:each="it2 : ${#strings.arraySplit(r.items, ',')}" th:text="${#strings.trim(it2)}">2 x Pho</li></ul>
+        <div class="meta"><span th:text="${r.method.name() == 'Cash'} ? 'Cash on delivery' : 'Paid online'">Cash</span>
+          <span class="num" th:text="${#numbers.formatInteger(r.totalDue, 1, 'COMMA')} + ' VND'">0</span></div>
+        <th:block th:if="${r.state.name() == 'PendingKitchen'}">
+          <form method="post" th:action="@{/kitchen/orders/{id}/accept(id=${r.orderId})}"><button class="btn herb">Accept</button></form>
+          <details><summary>Reject this order</summary>
+            <form method="post" th:action="@{/kitchen/orders/{id}/reject(id=${r.orderId})}"
+                  th:attr="data-confirm='Order #' + ${r.orderId} + ' will be closed and the customer told why. Cash due is voided; an online payment is queued for refund.'"
+                  data-confirm-title="Reject this order?" data-confirm-ok="Reject order">
+              <input type="text" name="reason" placeholder="Reason, e.g. out of beef" aria-label="Reason"><button class="btn small">Reject</button></form>
+          </details>
+        </th:block>
+        <form th:if="${r.state.name() == 'Accepted'}" method="post" th:action="@{/kitchen/orders/{id}/prepare(id=${r.orderId})}"><button class="btn leaf">Start cooking</button></form>
+        <form th:if="${r.state.name() == 'Preparing'}" method="post" th:action="@{/kitchen/orders/{id}/ready(id=${r.orderId})}"><button class="btn">Mark ready</button></form>
+        <p th:if="${r.state.name() == 'Ready'}" class="muted" style="margin:0">Waiting for a shipper to collect.</p>
+      </article>
+      <p class="none" th:if="${#lists.isEmpty(list)}">Nothing here</p>
+    </section>
   </div>
-  <div class="card">
-    <h2>Item availability at this hub</h2>
-    <table>
-      <tr><th>Brand</th><th>Item</th><th>Available</th><th></th></tr>
-      <tr th:each="m : ${menu}"><td th:text="${m.item.brand.name}">b</td><td th:text="${m.item.nameEn}">i</td>
-        <td><span class="badge" th:classappend="${m.available} ? 'Active' : 'Archived'" th:text="${m.available} ? 'Yes' : 'Sold out'">y</span></td>
-        <td class="right"><form method="post" th:action="@{/kitchen/items/{id}(id=${m.item.itemId})}">
+
+  <section class="panel" style="margin-top:22px">
+    <div class="panel-head"><h2>Dishes at this hub</h2><span class="muted">Switch a dish off when it sells out; customers stop seeing it at once.</span></div>
+    <div class="avail">
+      <div class="avail-item" th:each="m : ${menu}" th:classappend="${!m.available} ? 'off'"
+           th:attr="data-brand=${#strings.toLowerCase(#strings.replace(m.item.brand.name, ' ', '-'))}">
+        <span class="thumb" aria-hidden="true"></span>
+        <span class="t"><b lang="vi" th:text="${m.item.nameVi}">Phở</b><span th:text="${m.item.brand.name} + (${m.available} ? '' : ', sold out')">brand</span></span>
+        <form method="post" th:action="@{/kitchen/items/{id}(id=${m.item.itemId})}" class="inline">
           <input type="hidden" name="available" th:value="${!m.available}">
-          <button class="btn secondary" th:text="${m.available} ? 'Switch off' : 'Switch on'">t</button></form></td></tr>
-    </table>
-  </div>
+          <button class="switch-btn" th:classappend="${m.available} ? 'on'" role="switch" th:attr="aria-checked=${m.available},aria-label=${m.item.nameEn} + ' available'"></button></form>
+      </div>
+    </div>
+  </section>
+  <div th:replace="~{fragments :: confirm-dialog}"></div>
 </main>
 <footer th:replace="~{fragments :: foot}"></footer>
 </body>
