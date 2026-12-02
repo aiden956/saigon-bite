@@ -286,7 +286,7 @@ a.pick:hover { border-color: var(--leaf-2); box-shadow: var(--shadow); }
 .pay input { accent-color: var(--chili); width: 18px; height: 18px; margin: 0; }
 .pay .pay-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--surface-2); }
 .pay .pay-icon svg { width: 22px; height: 22px; }
-.pay b { display: block; font-size: 15px; } .pay span { color: var(--ink-3); font-size: 13px; }
+.pay b { display: block; font-size: 15px; color: var(--ink); } .pay > span:last-child > span { display: block; color: var(--ink-3); font-size: 13px; }
 .token-field[hidden] { display: none; }
 
 /* order tracker */
@@ -479,3 +479,11 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .bar .ref { position: relative; }
 .report-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 input[name=voucherCode]::placeholder { text-transform: none; }
+@media (max-width: 620px) {
+  .dishes { grid-template-columns: 1fr; gap: 10px; }
+  .dish { flex-direction: row; }
+  .dish-art { width: 118px; aspect-ratio: auto; flex: none; background-size: 86%; }
+  .dish-art .price-tag { left: 6px; bottom: 6px; font-size: 12px; padding: 3px 8px; }
+  .dish-body { padding: 10px 12px; }
+  .dish-body .desc { margin-bottom: 8px; }
+}

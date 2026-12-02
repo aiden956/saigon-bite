@@ -8,7 +8,7 @@
     <h1 th:text="${result.ok()} ? 'Check your order and pay' : 'This order cannot be placed yet'">Check your order and pay</h1>
     <p class="lede" th:text="${result.ok()} ? 'This is the full price, delivery included. Choose how to pay and confirm.' : 'Fix the points below, or order from a quieter hub.'">lede</p>
   </div></div>
-  <ol class="steps" aria-label="Progress"><li class="done">Address</li><li class="done">Hub</li><li class="done">Cart</li><li class="on">Price and payment</li><li>Confirmed</li></ol>
+  <ol class="steps" aria-label="Progress"><li class="done">Address</li><li class="done">Hub</li><li class="done">Cart</li><li class="on">Payment</li><li>Confirmed</li></ol>
 
   <th:block th:unless="${result.ok()}">
     <div class="alert err" role="alert"><div><b>What needs fixing</b><ul><li th:each="r : ${result.reasons}" th:text="${r}">reason</li></ul></div></div>

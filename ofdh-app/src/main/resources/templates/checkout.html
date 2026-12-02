@@ -12,7 +12,7 @@
     <li th:classappend="${addressId == null} ? 'on' : 'done'">Address</li>
     <li th:classappend="${addressId != null and hubId == null} ? 'on' : (${hubId != null} ? 'done')">Hub</li>
     <li th:classappend="${hubId != null} ? 'on'">Cart</li>
-    <li>Price and payment</li>
+    <li>Payment</li>
     <li>Confirmed</li>
   </ol>
   <div th:replace="~{fragments :: alerts}"></div>
