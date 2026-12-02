@@ -19,6 +19,7 @@ public class HubListView {
     @GetMapping("/admin/hubs")
     public String list(@RequestParam(required = false) HubStatus status, Model model) {
         model.addAttribute("rows", controller.listHubs(status)); // showHubs
+        model.addAttribute("all", status == null ? model.getAttribute("rows") : controller.listHubs(null)); // summary cards
         model.addAttribute("status", status);
         model.addAttribute("statuses", HubStatus.values());
         return "hub-list";

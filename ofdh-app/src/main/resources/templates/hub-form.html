@@ -1,43 +1,87 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Hub')}"></head>
+<head th:replace="~{fragments :: head(${detail == null} ? 'New hub' : ${detail.name})}"></head>
 <body>
-<header th:replace="~{fragments :: top('')}"></header>
-<main>
-  <h1 th:text="${detail == null} ? 'New hub' : ${detail.name}">Hub</h1>
-  <p class="sub" th:if="${detail != null}">
-    <span class="badge" th:classappend="${detail.status}" th:text="${detail.status}">s</span>
-    <span class="badge" th:if="${detail.status.name() == 'Active'}" th:classappend="${detail.loadBand}" th:text="${detail.loadBand}">b</span>
-    <span th:text="' Active orders: ' + ${detail.activeOrders} + ', open orders: ' + ${detail.openOrders}"></span>
-    <span class="muted" th:if="${detail.updatedAt}" th:text="' | updated ' + ${#temporals.format(detail.updatedAt, 'dd MMM yyyy HH:mm')} + ' by account ' + ${detail.updatedBy}"></span>
-    <span class="muted" th:if="${detail.archivedAt}" th:text="' | archived ' + ${#temporals.format(detail.archivedAt, 'dd MMM yyyy HH:mm')}"></span>
-  </p>
-  <div th:replace="~{fragments :: alerts}"></div>
-  <form class="card" method="post" th:object="${form}" th:action="${detail == null} ? @{/admin/hubs/new} : @{/admin/hubs/{id}(id=${detail.hubId})}">
-    <fieldset th:disabled="${detail != null and detail.status.name() == 'Archived'}" style="border:0;padding:0;margin:0">
-    <div class="grid">
-      <div><label>Name</label><input type="text" th:field="*{name}"></div>
-      <div><label>District</label><input type="text" th:field="*{district}"></div>
-      <div style="grid-column: span 2"><label>Address</label><input type="text" th:field="*{addressText}" style="width:100%"></div>
-      <div><label>Capacity (max active orders)</label><input type="number" th:field="*{maxActiveOrders}"></div>
-      <div><label>Opening time</label><input type="time" name="openingTime" th:value="${form.openingTime != null} ? ${#temporals.format(form.openingTime, 'HH:mm')} : ''"></div>
-      <div><label>Closing time</label><input type="time" name="closingTime" th:value="${form.closingTime != null} ? ${#temporals.format(form.closingTime, 'HH:mm')} : ''"></div>
+<header th:replace="~{fragments :: top(${detail == null} ? 'newhub' : 'hubs')}"></header>
+<main th:with="archived=${detail != null and detail.status.name() == 'Archived'}">
+  <div class="page-head"><div>
+    <p style="margin:0 0 6px"><a th:href="@{/admin/hubs}">All hubs</a></p>
+    <h1 th:text="${detail == null} ? 'New hub' : ${detail.name}">Hub</h1>
+    <div class="status-strip" th:if="${detail != null}">
+      <span class="badge" th:classappend="${detail.status}" th:text="${detail.status}">Active</span>
+      <span class="badge" th:if="${detail.status.name() == 'Active'}" th:classappend="${detail.loadBand}" th:text="${detail.loadBand}">Quiet</span>
+      <span class="muted" th:text="${detail.activeOrders} + ' cooking, ' + ${detail.openOrders} + ' open orders'">0 cooking</span>
     </div>
-    <h2>Brands cooked at this hub</h2>
-    <div class="grid"><label th:each="b : ${brands}" style="color:var(--ink);font-size:14px">
-      <input type="checkbox" name="brandIds" th:value="${b.brandId}" th:checked="${form.brandIds.contains(b.brandId)}"> <span th:text="${b.name}">b</span>
-      <span class="muted" th:text="'(' + ${b.cuisine} + ')'"></span></label></div>
-    <p style="margin-top:14px"><button class="btn" type="submit">Save</button> <a class="btn secondary" th:href="@{/admin/hubs}">Back to list</a></p>
-    </fieldset>
-  </form>
-  <div class="card" th:if="${detail != null and detail.status.name() != 'Archived'}">
-    <h2>Status</h2>
-    <form class="inline" th:if="${detail.status.name() == 'Active'}" method="post" th:action="@{/admin/hubs/{id}/pause(id=${detail.hubId})}"><button class="btn secondary">Pause</button></form>
-    <form class="inline" th:if="${detail.status.name() == 'Paused'}" method="post" th:action="@{/admin/hubs/{id}/resume(id=${detail.hubId})}"><button class="btn teal">Resume</button></form>
-    <form class="inline" method="post" th:action="@{/admin/hubs/{id}/archive(id=${detail.hubId})}"
-          onsubmit="return confirm('Archive this hub? It will take no new orders and cannot be edited.')"><button class="btn danger">Archive</button></form>
-    <p class="muted">A hub with open orders cannot be archived: pause it first and wait until its orders close (A-15). Hubs are never deleted.</p>
+    <p class="lede" th:if="${detail == null}">A new hub starts as Active and can take orders as soon as it is saved.</p>
+  </div></div>
+  <div th:replace="~{fragments :: alerts}"></div>
+
+  <div class="split">
+    <form class="panel" method="post" th:object="${form}" novalidate
+          th:action="${detail == null} ? @{/admin/hubs/new} : @{/admin/hubs/{id}(id=${detail.hubId})}">
+      <fieldset class="plain" th:disabled="${archived}">
+        <div class="form-section">
+          <h2>Location</h2>
+          <div class="form-grid">
+            <label class="field"><span>Hub name</span><input type="text" th:field="*{name}" placeholder="e.g. Q7 Hub"><small>Must be unique.</small></label>
+            <label class="field"><span>District</span><input type="text" th:field="*{district}" placeholder="e.g. District 7"></label>
+            <label class="field wide"><span>Street address</span><input type="text" th:field="*{addressText}" placeholder="e.g. 12 Nguyen Thi Thap, Tan Phu"></label>
+          </div>
+        </div>
+        <div class="form-section">
+          <h2>Kitchen</h2>
+          <div class="form-grid">
+            <label class="field"><span>Opens at</span>
+              <input type="time" name="openingTime" th:value="${form.openingTime != null} ? ${#temporals.format(form.openingTime, 'HH:mm')} : ''"></label>
+            <label class="field"><span>Closes at</span>
+              <input type="time" name="closingTime" th:value="${form.closingTime != null} ? ${#temporals.format(form.closingTime, 'HH:mm')} : ''"></label>
+            <label class="field wide"><span>Capacity</span><input type="number" min="1" th:field="*{maxActiveOrders}" style="max-width:160px">
+              <small>The most orders the kitchen can accept and cook at once. At this number the hub shows as Busy and takes no new orders.</small></label>
+          </div>
+        </div>
+        <div class="form-section">
+          <h2>Brands cooked here</h2>
+          <div class="brand-checks">
+            <label class="brand-check" th:each="b : ${brands}" th:attr="data-brand=${#strings.toLowerCase(#strings.replace(b.name, ' ', '-'))}">
+              <input type="checkbox" name="brandIds" th:value="${b.brandId}" th:checked="${form.brandIds.contains(b.brandId)}">
+              <span class="thumb" aria-hidden="true"></span>
+              <span><b th:text="${b.name}">Pho Pho</b><span th:text="${b.cuisine}">Vietnamese noodles</span></span>
+            </label>
+          </div>
+        </div>
+        <div class="actions" style="margin-top:24px" th:unless="${archived}">
+          <button class="btn" type="submit" th:text="${detail == null} ? 'Create hub' : 'Save changes'">Save</button>
+          <a class="btn ghost" th:href="@{/admin/hubs}">Cancel</a></div>
+      </fieldset>
+    </form>
+
+    <aside class="stack" th:if="${detail != null}">
+      <section class="panel" th:unless="${archived}">
+        <h2>Hub status</h2>
+        <div class="lifecycle">
+          <div class="step" th:if="${detail.status.name() == 'Active'}">
+            <form method="post" th:action="@{/admin/hubs/{id}/pause(id=${detail.hubId})}" data-confirm-title="Pause this hub?"
+                  data-confirm="Customers will stop seeing this hub. Orders already placed are still cooked and delivered." data-confirm-ok="Pause hub">
+              <button class="btn ghost">Pause</button></form>
+            <p>Stop new orders for a while, for example during repairs. Open orders carry on.</p></div>
+          <div class="step" th:if="${detail.status.name() == 'Paused'}">
+            <form method="post" th:action="@{/admin/hubs/{id}/resume(id=${detail.hubId})}"><button class="btn herb">Resume</button></form>
+            <p>Take new orders again.</p></div>
+          <div class="step">
+            <form method="post" th:action="@{/admin/hubs/{id}/archive(id=${detail.hubId})}" data-confirm-title="Archive this hub?"
+                  data-confirm="It will take no new orders and can no longer be edited. Its history stays in the reports. This cannot be undone."
+                  data-confirm-ok="Archive hub"><button class="btn danger-ghost">Archive</button></form>
+            <p>Close the hub for good. Only possible when it has no open orders, so pause it first and let them finish.</p></div>
+        </div>
+      </section>
+      <section class="panel" th:if="${archived}">
+        <h2>Archived</h2>
+        <p class="muted" style="margin:0" th:text="'Archived on ' + ${#temporals.format(detail.archivedAt, 'dd MMM yyyy, HH:mm')} + '. Hubs are never deleted; this one stays in the reports.'">archived</p>
+      </section>
+      <p class="audit" th:if="${detail.updatedAt}" th:text="'Last changed ' + ${#temporals.format(detail.updatedAt, 'dd MMM yyyy, HH:mm')} + ' by account ' + ${detail.updatedBy}">audit</p>
+    </aside>
   </div>
+  <div th:replace="~{fragments :: confirm-dialog}"></div>
 </main>
 <footer th:replace="~{fragments :: foot}"></footer>
 </body>

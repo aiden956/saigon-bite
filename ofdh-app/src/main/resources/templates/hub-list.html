@@ -2,29 +2,54 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Hubs')}"></head>
 <body>
-<header th:replace="~{fragments :: top('')}"></header>
+<header th:replace="~{fragments :: top('hubs')}"></header>
 <main>
-  <h1>Hubs and kitchen capacity</h1>
-  <p class="sub">UC3: create, view, edit, pause or resume, and archive hubs. Load = accepted + preparing orders.</p>
+  <div class="page-head"><div>
+    <h1>Hubs and kitchen capacity</h1>
+    <p class="lede">Each hub cooks for several brands. Load counts accepted and cooking orders against the hub's capacity.</p>
+  </div><a class="btn" th:href="@{/admin/hubs/new}">New hub</a></div>
   <div th:replace="~{fragments :: alerts}"></div>
-  <div class="card">
-    <form method="get" th:action="@{/admin/hubs}" style="margin-bottom:10px">
-      <label class="inline">Status</label>
-      <select name="status" onchange="this.form.submit()"><option value="">All</option>
-        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == status}">s</option></select>
-      <a class="btn" th:href="@{/admin/hubs/new}" style="float:right">New hub</a>
-    </form>
-    <table>
-      <tr><th>Hub</th><th>District</th><th>Hours</th><th>Brands</th><th class="num">Load</th><th>Band</th><th>Status</th><th></th></tr>
-      <tr th:each="h : ${rows}">
-        <td th:text="${h.name}">n</td><td th:text="${h.district}">d</td><td th:text="${h.openingTime + '-' + h.closingTime}">h</td>
-        <td class="muted" th:text="${h.brands}">b</td><td class="num" th:text="${h.activeOrders + ' / ' + h.capacity}">0/0</td>
-        <td><span class="badge" th:if="${h.status.name() == 'Active'}" th:classappend="${h.loadBand}" th:text="${h.loadBand}">b</span></td>
-        <td><span class="badge" th:classappend="${h.status}" th:text="${h.status}">s</span></td>
-        <td class="right"><a class="btn secondary" th:href="@{/admin/hubs/{id}(id=${h.hubId})}">View / edit</a></td>
-      </tr>
-    </table>
+
+  <div class="stats" th:with="busy=${all.?[status.name() == 'Active' and loadBand.name() == 'Busy']}">
+    <div class="stat"><span>All hubs</span><b th:text="${#lists.size(all)}">4</b><small>archived included</small></div>
+    <div class="stat"><span>Taking orders</span><b th:text="${#lists.size(all.?[status.name() == 'Active'])}">3</b><small>status Active</small></div>
+    <div class="stat"><span>Paused</span><b th:text="${#lists.size(all.?[status.name() == 'Paused'])}">0</b><small>no new orders</small></div>
+    <div class="stat" th:classappend="${!#lists.isEmpty(busy)} ? 'alert-stat'"><span>At capacity now</span><b th:text="${#lists.size(busy)}">1</b>
+      <small th:text="${#lists.isEmpty(busy)} ? 'every kitchen has room' : 'customers are sent to other hubs'">x</small></div>
   </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <nav class="chips" aria-label="Filter by status">
+        <a class="chip" th:href="@{/admin/hubs}" th:classappend="${status == null} ? 'on'">All <span class="count" th:text="${#lists.size(all)}">4</span></a>
+        <a class="chip" th:each="s : ${statuses}" th:href="@{/admin/hubs(status=${s})}" th:classappend="${s == status} ? 'on'">
+          <th:block th:text="${s}">Active</th:block> <span class="count" th:text="${#lists.size(all.?[status.name() == '__${s}__'])}">1</span></a>
+      </nav>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Hub</th><th>Opening hours</th><th>Brands</th><th>Kitchen load</th><th>Status</th><th class="right"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          <tr th:each="h : ${rows}" th:with="pct=${h.capacity > 0 ? h.activeOrders * 100 / h.capacity : 0}">
+            <td class="hub-name"><b th:text="${h.name}">Q1 Hub</b><span th:text="${h.district}">District 1</span></td>
+            <td class="num" th:text="${#temporals.format(h.openingTime, 'HH:mm')} + '–' + ${#temporals.format(h.closingTime, 'HH:mm')}">08:00–22:00</td>
+            <td><div class="brand-pills"><span th:each="b : ${#strings.arraySplit(h.brands, ',')}" th:text="${#strings.trim(b)}">Pho Pho</span></div></td>
+            <td class="load-cell">
+              <th:block th:if="${h.status.name() == 'Active'}">
+                <small><b th:text="${h.activeOrders}">1</b> of <th:block th:text="${h.capacity}">10</th:block> orders</small>
+                <span class="badge" style="margin-left:6px" th:classappend="${h.loadBand}" th:text="${h.loadBand}">Quiet</span>
+                <div class="meter" th:classappend="${h.loadBand}" th:style="'--pct:' + ${pct}"><i></i></div></th:block>
+              <small th:unless="${h.status.name() == 'Active'}" class="muted" th:text="'Capacity ' + ${h.capacity}">Capacity 8</small>
+            </td>
+            <td><span class="badge" th:classappend="${h.status}" th:text="${h.status}">Active</span></td>
+            <td class="right"><a class="btn ghost small" th:href="@{/admin/hubs/{id}(id=${h.hubId})}"
+                                 th:text="${h.status.name() == 'Archived'} ? 'View' : 'Manage'">Manage</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty" th:if="${#lists.isEmpty(rows)}"><b th:text="'No ' + ${status} + ' hubs'">No hubs</b>Pick another status above.</div>
+  </section>
 </main>
 <footer th:replace="~{fragments :: foot}"></footer>
 </body>
