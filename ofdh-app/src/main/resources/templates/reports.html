@@ -2,37 +2,85 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Reports')}"></head>
 <body>
-<header th:replace="~{fragments :: top('')}"></header>
+<header th:replace="~{fragments :: top('reports')}"></header>
 <main>
-  <h1>Management reports</h1>
-  <p class="sub">UC4: sales, hub workload and delivery performance by hub and period (at most 92 days, Asia/Ho_Chi_Minh time).</p>
+  <div class="page-head"><div>
+    <h1>Management reports</h1>
+    <p class="lede">Sales, kitchen workload and delivery times by hub, for up to 92 days at a time. Times are Ho Chi Minh City time.</p>
+  </div></div>
   <div th:replace="~{fragments :: alerts}"></div>
-  <form class="card" method="post" th:action="@{/manager/reports}">
-    <div class="grid">
-      <div><label>Report</label><select name="type"><option th:each="t : ${options.types}" th:value="${t}" th:text="${t}" th:selected="${t == type}">t</option></select></div>
-      <div><label>From</label><input type="date" name="from" th:value="${from}"></div>
-      <div><label>To</label><input type="date" name="to" th:value="${to}"></div>
+
+  <form class="panel" method="post" th:action="@{/manager/reports}">
+    <div class="report-types" role="radiogroup" aria-label="Report">
+      <label class="rtype" th:each="t : ${options.types}">
+        <input type="radio" name="type" th:value="${t}" th:checked="${t == type}">
+        <span class="ico" aria-hidden="true" th:switch="${t.name()}">
+          <svg th:case="'Sales'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <svg th:case="'HubWorkload'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+          <svg th:case="*" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>
+        </span>
+        <span th:switch="${t.name()}">
+          <th:block th:case="'Sales'"><b>Sales</b><span>Money received, refunds and cash still to collect</span></th:block>
+          <th:block th:case="'HubWorkload'"><b>Hub workload</b><span>Orders accepted, peak hour and time at capacity</span></th:block>
+          <th:block th:case="*"><b>Delivery performance</b><span>Delivery minutes and failed deliveries</span></th:block>
+        </span>
+      </label>
     </div>
-    <h2>Hubs</h2>
-    <div class="grid"><label th:each="h : ${options.hubs}" style="color:var(--ink);font-size:14px">
-      <input type="checkbox" name="hubIds" th:value="${h.hubId}" th:checked="${hubIds.contains(h.hubId)}"> <span th:text="${h.name}">h</span>
-      <span class="badge" th:if="${h.status.name() != 'Active'}" th:classappend="${h.status}" th:text="${h.status}"></span></label></div>
-    <p style="margin-top:12px"><button class="btn" type="submit">Run report</button></p>
+    <div class="criteria-row">
+      <label class="field"><span>From</span><input type="date" name="from" th:value="${from}"></label>
+      <label class="field"><span>To</span><input type="date" name="to" th:value="${to}"></label>
+      <button class="btn leaf" type="submit" style="height:44px">Run report</button>
+    </div>
+    <div class="field" style="margin-top:16px"><span>Hubs</span>
+      <div class="chips">
+        <label class="chip" th:each="h : ${options.hubs}">
+          <input type="checkbox" name="hubIds" th:value="${h.hubId}" th:checked="${hubIds != null and hubIds.contains(h.hubId)}">
+          <th:block th:text="${h.name}">Q1 Hub</th:block><span class="count" th:if="${h.status.name() != 'Active'}" th:text="'(' + ${h.status} + ')'"></span></label>
+      </div>
+      <small>Archived hubs can still be reported on.</small>
+    </div>
   </form>
-  <div class="alert warn" th:if="${empty}" th:text="${empty}">No data</div>
-  <div class="card" th:if="${report != null}">
-    <h2 th:text="${report.title()} + ', ' + ${report.criteria.from} + ' to ' + ${report.criteria.to}">Report</h2>
-    <p class="muted" th:text="'Generated at ' + ${#temporals.format(report.generatedAt, 'dd MMM yyyy HH:mm:ss')}">t</p>
-    <div class="totals"><div th:each="t : ${report.totals()}"><span class="muted" th:text="${t.key}">k</span>
-      <b th:text="${t.value instanceof T(java.lang.Double)} ? ${t.value} : ${#numbers.formatInteger(t.value, 1, 'COMMA')}">v</b></div></div>
-    <table>
-      <tr><th th:each="c, s : ${report.columns}" th:text="${c}" th:classappend="${s.index > 0} ? 'num'">c</th></tr>
-      <tr th:each="r : ${report.rows}"><td th:each="v, s : ${r}" th:classappend="${s.index > 0} ? 'num'"
-          th:text="${v instanceof T(java.lang.Long)} ? ${#numbers.formatInteger(v, 1, 'COMMA')} : ${v}">v</td></tr>
-    </table>
-    <p style="margin-top:12px"><a class="btn teal" th:href="@{/manager/reports/export}">Export CSV</a>
-      <span class="muted">The file is made from this report as shown; no new query is run.</span></p>
-  </div>
+
+  <div class="panel empty" th:if="${empty}" style="margin-top:18px"><b th:text="${empty}">No data for this period.</b>Try a longer period or other hubs.</div>
+
+  <section class="panel" th:if="${report != null}" style="margin-top:18px">
+    <div class="report-meta">
+      <div><h2 style="margin:0" th:text="${report.title()}">Sales report</h2>
+        <p class="muted" style="margin:4px 0 0" th:text="${#temporals.format(report.criteria.from, 'dd MMM yyyy')} + ' to ' + ${#temporals.format(report.criteria.to, 'dd MMM yyyy')} + ', generated ' + ${#temporals.format(report.generatedAt, 'dd MMM yyyy HH:mm:ss')}">period</p></div>
+      <a class="btn ghost" th:href="@{/manager/reports/export}">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+        Export CSV</a>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi" th:each="t : ${report.totals()}"><span th:text="${t.key}">Gross sales</span>
+        <b th:text="${t.value instanceof T(java.lang.Double)} ? ${#numbers.formatDecimal(t.value, 1, 'COMMA', 1, 'POINT')} : ${#numbers.formatInteger(t.value, 1, 'COMMA')}">0</b></div>
+    </div>
+
+    <figure class="chart" th:if="${chart != null}" style="margin-left:0;margin-right:0">
+      <figcaption><h3 th:text="${chart.caption}">Chart</h3>
+        <div class="chart-legend"><span th:each="l : ${chart.legend}"><i th:class="${l.tone}"></i><th:block th:text="${l.label}">legend</th:block></span></div></figcaption>
+      <div class="bars">
+        <div class="bar-row" th:each="r : ${chart.rows}">
+          <span class="label" th:text="${r.label}">Q1 Hub</span>
+          <div class="bar-track">
+            <div class="bar" th:each="b : ${r.bars}"><i role="img" th:attr="aria-label=${r.label} + ': ' + ${b.text}">
+              <em th:each="s : ${b.segments}" th:class="${s.tone}" th:style="'width:' + ${s.pct} + '%'"></em></i>
+              <span th:text="${b.text}">value</span></div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th th:each="c, s : ${report.columns}" th:text="${c}" th:classappend="${s.index > 0} ? 'num'">c</th></tr></thead>
+        <tbody><tr th:each="r : ${report.rows}"><td th:each="v, s : ${r}" th:classappend="${s.index > 0} ? 'num'"
+            th:text="${v instanceof T(java.lang.Long)} ? ${#numbers.formatInteger(v, 1, 'COMMA')} : ${v}">v</td></tr></tbody>
+      </table>
+    </div>
+    <p class="muted" style="margin:14px 0 0">The CSV holds exactly the rows and totals shown here, with the same generation time.</p>
+  </section>
 </main>
 <footer th:replace="~{fragments :: foot}"></footer>
 </body>

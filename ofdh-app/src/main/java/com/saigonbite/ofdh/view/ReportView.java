@@ -38,6 +38,7 @@ public class ReportView {
         Report shown = (Report) session.getAttribute(SHOWN);
         if (shown != null) {
             model.addAttribute("report", shown);
+            model.addAttribute("chart", ReportChart.of(shown));
             fillCriteria(model, shown.getCriteria());
         } else {
             fillCriteria(model, new ReportCriteria(ReportType.Sales, o.hubs().stream().map(h -> h.getHubId()).toList(),
@@ -61,6 +62,7 @@ public class ReportView {
             } else {
                 session.setAttribute(SHOWN, r);
                 model.addAttribute("report", r); // showReport
+                model.addAttribute("chart", ReportChart.of(r));
             }
         } catch (BusinessRuleException e) {
             model.addAttribute("errors", e.getReasons()); // showError
