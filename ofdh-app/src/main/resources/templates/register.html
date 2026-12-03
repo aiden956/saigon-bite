@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Create an account')}"></head>
+<body>
+<header th:replace="~{fragments :: top('register')}"></header>
+<main class="narrow" style="max-width:720px">
+  <div class="page-head"><div>
+    <p style="margin:0 0 6px"><a th:href="@{/}">Back to sign in</a></p>
+    <h1>Create a customer account</h1>
+    <p class="lede">One account for ordering from every SaigonBite hub. Add where we should deliver, and you can order straight away.</p>
+  </div></div>
+  <div th:replace="~{fragments :: alerts}"></div>
+
+  <form class="panel" method="post" th:action="@{/register}" th:object="${form}" novalidate>
+    <div class="form-section">
+      <h2>Who are you?</h2>
+      <div class="seg" role="radiogroup" aria-label="Customer type">
+        <label><input type="radio" th:field="*{customerType}" value="Local">
+          <span><b>I live in Vietnam</b><span>Sign up with a Vietnamese mobile number. Pay cash or by e-wallet.</span></span></label>
+        <label><input type="radio" th:field="*{customerType}" value="Tourist">
+          <span><b>I am visiting</b><span>Sign up with your passport. Pay cash or by international card.</span></span></label>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Your details</h2>
+      <div class="form-grid">
+        <label class="field wide"><span>Full name</span><input type="text" th:field="*{fullName}" autocomplete="name" maxlength="100"></label>
+        <label class="field wide"><span>E-mail</span><input type="email" th:field="*{email}" autocomplete="email" maxlength="120">
+          <small>You sign in with this address.</small></label>
+        <label class="field wide" data-for-type="Local"><span>Vietnamese mobile number</span>
+          <input type="tel" th:field="*{vietnameseMobile}" autocomplete="tel" placeholder="0901 234 567" maxlength="15"></label>
+        <label class="field" data-for-type="Tourist"><span>Passport number</span>
+          <input type="text" th:field="*{passportNumber}" autocomplete="off" maxlength="20" style="text-transform:uppercase">
+          <small>Kept only to identify you; never shown on receipts.</small></label>
+        <label class="field" data-for-type="Tourist"><span>Nationality</span>
+          <input type="text" th:field="*{nationality}" autocomplete="country-name" maxlength="40" placeholder="e.g. United Kingdom"></label>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Password</h2>
+      <div class="form-grid">
+        <label class="field"><span>Password</span>
+          <span class="pw"><input type="password" name="password" id="reg-password" autocomplete="new-password" maxlength="64">
+            <button type="button" class="pw-toggle" data-pw-toggle="reg-password" aria-label="Show password">Show</button></span>
+          <small th:text="'At least ' + ${minPassword} + ' characters, with a letter and a digit.'">At least 8 characters.</small></label>
+        <label class="field"><span>Repeat password</span>
+          <input type="password" name="confirmPassword" autocomplete="new-password" maxlength="64"></label>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Where should we deliver?</h2>
+      <div class="form-grid">
+        <label class="field"><span>Type</span>
+          <select th:field="*{addressType}"><option th:each="t : ${addressTypes}" th:value="${t}" th:text="${t}">Home</option></select></label>
+        <label class="field"><span>Name for this address</span><input type="text" th:field="*{addressLabel}" maxlength="40" placeholder="Same as the type if left empty"></label>
+        <label class="field wide" data-hotel-only><span>Hotel name</span><input type="text" th:field="*{hotelName}" maxlength="80" placeholder="e.g. Rex Hotel"></label>
+        <label class="field wide"><span>Street address</span><input type="text" th:field="*{addressText}" autocomplete="street-address" maxlength="200"
+               placeholder="e.g. 12 Le Loi, Ben Thanh"></label>
+        <label class="field"><span>District</span>
+          <select th:field="*{district}"><option value="">Choose a district</option>
+            <option th:each="d : ${districts}" th:value="${d}" th:text="${d}">District 1</option></select>
+          <small>We list the districts our hubs deliver to.</small></label>
+      </div>
+    </div>
+
+    <div class="actions" style="margin-top:24px">
+      <button class="btn big" type="submit">Create account</button>
+      <a class="btn ghost" th:href="@{/}">I already have an account</a>
+    </div>
+  </form>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>
