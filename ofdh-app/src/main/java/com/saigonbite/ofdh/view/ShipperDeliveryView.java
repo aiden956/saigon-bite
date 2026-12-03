@@ -22,7 +22,7 @@ public class ShipperDeliveryView {
     }
 
     @GetMapping
-    public String page(@SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, Model model) {
+    public String page(CurrentUser user, Model model) {
         model.addAttribute("ready", controller.listReadyOrders(user.accountId())); // showReadyOrders
         model.addAttribute("mine", controller.myDeliveries(user.accountId()));
         model.addAttribute("reasons", FailureReason.values());
@@ -30,7 +30,7 @@ public class ShipperDeliveryView {
     }
 
     @PostMapping("/orders/{orderId}/claim")
-    public String claim(@PathVariable Long orderId, @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user,
+    public String claim(@PathVariable Long orderId, CurrentUser user,
                         RedirectAttributes ra) {
         var info = controller.claimOrder(orderId, user.accountId());
         ra.addFlashAttribute("message", "You claimed order #" + info.orderId() + ". Go to " + info.hubName() + " to pick it up.");
@@ -38,7 +38,7 @@ public class ShipperDeliveryView {
     }
 
     @PostMapping("/deliveries/{deliveryId}/pickup")
-    public String pickup(@PathVariable Long deliveryId, @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user,
+    public String pickup(@PathVariable Long deliveryId, CurrentUser user,
                          RedirectAttributes ra) {
         var info = controller.confirmPickup(deliveryId, user.accountId());
         ra.addFlashAttribute("message", "Order #" + info.orderId() + " picked up.");
@@ -47,7 +47,7 @@ public class ShipperDeliveryView {
 
     @PostMapping("/deliveries/{deliveryId}/deliver")
     public String deliver(@PathVariable Long deliveryId, @RequestParam(required = false) Long cash,
-                          @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, RedirectAttributes ra) {
+                          CurrentUser user, RedirectAttributes ra) {
         DeliveryOutcome o = controller.confirmDelivery(deliveryId, user.accountId(), cash);
         ra.addFlashAttribute(o.discrepancy() ? "warning" : "message",
                 "Order #" + o.orderId() + ": " + o.message() + " Receipt " + o.receiptNo() + ".");
@@ -56,7 +56,7 @@ public class ShipperDeliveryView {
 
     @PostMapping("/deliveries/{deliveryId}/fail")
     public String fail(@PathVariable Long deliveryId, @RequestParam FailureReason reason, @RequestParam(required = false) String note,
-                       @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, RedirectAttributes ra) {
+                       CurrentUser user, RedirectAttributes ra) {
         DeliveryOutcome o = controller.reportFailure(deliveryId, user.accountId(), reason, note);
         ra.addFlashAttribute("warning", "Order #" + o.orderId() + ": " + o.message());
         return "redirect:/shipper";

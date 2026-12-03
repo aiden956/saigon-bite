@@ -21,37 +21,41 @@
       </div>
     </section>
 
-    <section>
-      <h2 style="font-size:22px;margin-bottom:4px">Sign in</h2>
-      <p class="lede" style="margin:0 0 18px">This demo has no passwords yet. Pick an account to sign in; each role sees only its own pages and the server checks the role on every request.</p>
-      <div class="roles">
-        <div class="role" th:each="entry : ${byRole}" th:classappend="${entry.key}" th:if="${!#lists.isEmpty(entry.value)}">
-          <span class="role-icon" th:switch="${entry.key}" aria-hidden="true">
-            <svg th:case="'Customer'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18c-.5 5-4 8-9 8s-8.5-3-9-8z"/><path d="M14 4l6-2M15 7l6-1.5"/></svg>
-            <svg th:case="'Kitchen'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13a4 4 0 1 1 2-7.5 4 4 0 0 1 8 0A4 4 0 1 1 18 13v7H6z"/><path d="M6 17h12"/></svg>
-            <svg th:case="'Shipper'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-3-7h-3M15 6h2l3 11"/></svg>
-            <svg th:case="'Admin'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg>
-            <svg th:case="'Manager'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-          </span>
-          <h2 th:switch="${entry.key}"><span th:case="'Customer'">Customer</span><span th:case="'Kitchen'">Kitchen staff</span>
-            <span th:case="'Shipper'">Shipper</span><span th:case="'Admin'">Hub admin</span><span th:case="'Manager'">Manager</span></h2>
-          <p th:switch="${entry.key}">
-            <span th:case="'Customer'">Choose a hub, fill the cart and pay by cash, card or e-wallet.</span>
-            <span th:case="'Kitchen'">Accept new orders, cook them and switch dishes off when they sell out.</span>
-            <span th:case="'Shipper'">Claim ready orders, pick them up and confirm the hand-over.</span>
-            <span th:case="'Admin'">Open, edit, pause and archive hubs and set kitchen capacity.</span>
-            <span th:case="'Manager'">Sales, hub workload and delivery performance by period.</span>
-          </p>
-          <div class="accounts">
-            <form th:each="a : ${entry.value}" th:action="@{/signin}" method="post" class="inline">
-              <input type="hidden" name="accountId" th:value="${a.accountId}">
-              <button class="acct" type="submit">
-                <span class="avatar" th:text="${a.fullName.substring(0, 1) + a.fullName.substring(a.fullName.lastIndexOf(' ') + 1, a.fullName.lastIndexOf(' ') + 2)}">AB</span>
-                <span th:text="${a.fullName}">name</span></button>
-            </form>
+    <section class="stack">
+      <form class="panel auth-card" method="post" th:action="@{/signin}" id="signin-form">
+        <h2 class="auth-title">Sign in</h2>
+        <p class="lede" style="margin:0 0 18px">Use the e-mail and password of your SaigonBite account.</p>
+        <div class="alert err" role="alert" th:if="${param.error}"><div><b>Sign-in failed</b>The e-mail or password is wrong, or the account is no longer active.</div></div>
+        <div class="alert ok" role="status" th:if="${param.signedout}"><div><b>Signed out</b>See you next time.</div></div>
+        <div class="alert ok" role="status" th:if="${registeredEmail}"><div><b>Account created</b>Sign in with your new password to place your first order.</div></div>
+        <label class="field"><span>E-mail</span>
+          <input type="email" name="email" id="signin-email" autocomplete="username" required autofocus
+                 th:value="${registeredEmail != null} ? ${registeredEmail} : ''" placeholder="you@example.com"></label>
+        <label class="field" style="margin-top:14px"><span>Password</span>
+          <span class="pw">
+            <input type="password" name="password" id="signin-password" autocomplete="current-password" required>
+            <button type="button" class="pw-toggle" data-pw-toggle="signin-password" aria-label="Show password">Show</button>
+          </span></label>
+        <button class="btn big block" type="submit" style="margin-top:20px">Sign in</button>
+        <p class="auth-alt">New customer? <a th:href="@{/register}">Create an account</a></p>
+      </form>
+
+      <section class="panel demo-box" th:if="${demoAccounts != null}" aria-labelledby="demo-title">
+        <div class="panel-head"><h2 id="demo-title">Demo accounts</h2>
+          <span class="muted" th:text="'Password ' + ${demoPassword}">Password</span></div>
+        <p class="muted" style="margin:-6px 0 14px">Choose an account to fill the form above, then press Sign in. The password is still checked.</p>
+        <div class="demo-roles">
+          <div class="demo-role" th:each="entry : ${demoAccounts}" th:classappend="${entry.key}" th:if="${!#lists.isEmpty(entry.value)}">
+            <span class="demo-role-name" th:switch="${entry.key}"><th:block th:case="'Kitchen'">Kitchen staff</th:block>
+              <th:block th:case="'Admin'">Hub admin</th:block><th:block th:case="*" th:text="${entry.key}">Customer</th:block></span>
+            <div class="accounts">
+              <button type="button" class="acct" th:each="a : ${entry.value}"
+                      th:attr="data-fill-email=${a.email},data-fill-password=${demoPassword}">
+                <span class="avatar" th:text="${a.initials}">AB</span><span th:text="${a.fullName}">name</span></button>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     </section>
   </div>
 </main>

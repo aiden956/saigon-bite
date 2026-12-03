@@ -30,7 +30,7 @@ public class KitchenQueueView {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public String queue(@SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, Model model) {
+    public String queue(CurrentUser user, Model model) {
         model.addAttribute("rows", controller.queue(user.hubId()));
         model.addAttribute("menu", controller.menu(user.hubId()));
         Hub hub = hubs.findById(user.hubId()).orElseThrow();
@@ -42,7 +42,7 @@ public class KitchenQueueView {
 
     @PostMapping("/orders/{orderId}/{action}")
     public String act(@PathVariable Long orderId, @PathVariable String action, @RequestParam(required = false) String reason,
-                      @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, RedirectAttributes ra) {
+                      CurrentUser user, RedirectAttributes ra) {
         switch (action) {
             case "accept" -> controller.accept(orderId, user.hubId());
             case "reject" -> controller.reject(orderId, user.hubId(), reason);
@@ -56,7 +56,7 @@ public class KitchenQueueView {
 
     @PostMapping("/items/{itemId}")
     public String availability(@PathVariable Long itemId, @RequestParam boolean available,
-                               @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, RedirectAttributes ra) {
+                               CurrentUser user, RedirectAttributes ra) {
         controller.setAvailability(user.hubId(), itemId, available);
         ra.addFlashAttribute("message", "Availability updated.");
         return "redirect:/kitchen";

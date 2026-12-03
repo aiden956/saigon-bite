@@ -4,11 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import com.saigonbite.ofdh.Fixtures.Scenario;
 import com.saigonbite.ofdh.controller.ReportController;
 import com.saigonbite.ofdh.domain.*;
-import com.saigonbite.ofdh.view.CurrentUser;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -36,7 +37,7 @@ class UC4ReportTests {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.webAppContextSetup(wac).build();
+        mvc = MockMvcBuilders.webAppContextSetup(wac).apply(springSecurity()).build();
     }
 
     /** One order with its payment, placed on 11 Oct 2026 at the given hour. Returns the order id. */
@@ -88,7 +89,7 @@ class UC4ReportTests {
         Report r = controller.generateReport(new ReportCriteria(ReportType.Sales, List.of(1L), LocalDate.of(2026, 9, 1),
                 LocalDate.of(2026, 9, 30)));
         assertThat(r.isEmpty()).isTrue();
-        String html = mvc.perform(post("/manager/reports").session(manager()).param("type", "Sales").param("hubIds", "1")
+        String html = mvc.perform(post("/manager/reports").with(manager()).with(csrf()).param("type", "Sales").param("hubIds", "1")
                 .param("from", "2026-09-01").param("to", "2026-09-30")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(html).contains("No data for this period.").doesNotContain("Gross sales (VND)");
@@ -98,8 +99,8 @@ class UC4ReportTests {
     @DisplayName("T-16 PC5: the CSV equals the report on screen; a payment added after showing it is not in the file")
     void t16() throws Exception {
         long hubId = seedLedger();
-        MockHttpSession session = manager();
-        mvc.perform(post("/manager/reports").session(session).param("type", "Sales").param("hubIds", String.valueOf(hubId))
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(post("/manager/reports").session(session).with(manager()).with(csrf()).param("type", "Sales").param("hubIds", String.valueOf(hubId))
                 .param("from", FROM.toString()).param("to", TO.toString())).andExpect(status().isOk());
         SalesReport shown = (SalesReport) session.getAttribute("shownReport");
         assertThat(shown.getGrossSales()).isEqualTo(450_000);
@@ -107,7 +108,7 @@ class UC4ReportTests {
         long a = jdbc.queryForObject("SELECT MIN(address_id) FROM orders WHERE hub_id = ?", Long.class, hubId);
         order(hubId, a, "CASH", "Collected", 70_000, ", collected_amount, collected_at", ", 70000, TIMESTAMP '2026-10-11 13:00:00'");
 
-        String csv = mvc.perform(get("/manager/reports/export").session(session)).andExpect(status().isOk())
+        String csv = mvc.perform(get("/manager/reports/export").session(session).with(manager())).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(csv).contains("Generated at," + shown.getGeneratedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
         assertThat(csv).contains("Total Gross sales (VND),450000").contains("Total Net sales (VND),400000")
@@ -145,9 +146,7 @@ class UC4ReportTests {
         assertThat(w.getRows()).extracting(r -> r.get(0)).contains("Thu Duc Hub");
     }
 
-    static MockHttpSession manager() {
-        MockHttpSession s = new MockHttpSession();
-        s.setAttribute(CurrentUser.SESSION_KEY, new CurrentUser(2L, "Pham Thu Ha", "Manager", null));
-        return s;
+    static org.springframework.test.web.servlet.request.RequestPostProcessor manager() {
+        return TestAuth.as(2L, "Manager", null);
     }
 }

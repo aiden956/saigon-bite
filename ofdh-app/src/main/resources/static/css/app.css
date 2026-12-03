@@ -41,8 +41,8 @@ img { max-width: 100%; }
   background: var(--turmeric); color: var(--leaf); flex: none; }
 .who-name { line-height: 1.2; } .who-name b { display: block; color: #fff; font-weight: 600; font-size: 13px; }
 .who-name span { color: #9fc2b1; font-size: 12px; }
-.who a.switch { color: #fff; text-decoration: none; border: 1px solid #3d6b59; padding: 5px 10px; border-radius: 999px; font-size: 12px; }
-.who a.switch:hover { background: var(--leaf-2); }
+.who .switch { color: #fff; text-decoration: none; border: 1px solid #3d6b59; background: transparent; padding: 5px 10px; border-radius: 999px; font: inherit; font-size: 12px; cursor: pointer; }
+.who .switch:hover { background: var(--leaf-2); }
 @media (max-width: 760px) {
   .appbar-in { flex-wrap: wrap; height: auto; padding: 10px 16px 0; gap: 8px 12px; }
   .appnav { order: 3; width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px 10px; }
@@ -487,3 +487,34 @@ input[name=voucherCode]::placeholder { text-transform: none; }
   .dish-body { padding: 10px 12px; }
   .dish-body .desc { margin-bottom: 8px; }
 }
+
+/* ---------- Sign-in, registration and error pages (Sprint 3) ---------- */
+.auth-card { padding: 26px 28px; }
+.auth-title { font-size: 24px; margin-bottom: 4px; }
+.auth-alt { text-align: center; margin: 16px 0 0; font-size: 14px; color: var(--ink-2); }
+.pw { position: relative; display: block; }
+.pw input { padding-right: 70px; }
+.pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: var(--surface-2); color: var(--leaf-2);
+  font: inherit; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 7px; cursor: pointer; }
+.demo-roles { display: grid; gap: 12px; }
+.demo-role { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; }
+@media (max-width: 560px) { .demo-role { grid-template-columns: 1fr; gap: 6px; } }
+.demo-role-name { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.demo-role .accounts { display: flex; gap: 8px; flex-wrap: wrap; }
+.demo-role.Customer .avatar { background: var(--chili-tint); color: var(--chili-2); }
+.demo-role.Kitchen .avatar { background: var(--turmeric-tint); color: #8a6100; }
+.demo-role.Shipper .avatar { background: #efe6fb; color: #6a3bb0; }
+.demo-role.Admin .avatar { background: var(--sky-tint); color: var(--sky); }
+.demo-role.Manager .avatar { background: var(--herb-tint); color: #1d6b40; }
+.acct.filled { border-color: var(--chili); box-shadow: 0 0 0 3px var(--chili-tint); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.seg label { display: flex; gap: 12px; align-items: flex-start; border: 1.5px solid var(--line); border-radius: 14px; padding: 13px 15px; cursor: pointer; background: var(--surface); }
+.seg label:has(input:checked) { border-color: var(--chili); box-shadow: 0 0 0 3px var(--chili-tint); }
+.seg input { accent-color: var(--chili); margin: 3px 0 0; width: 18px; height: 18px; }
+.seg b { display: block; font-size: 15px; } .seg span span { display: block; font-size: 13px; color: var(--ink-3); }
+@media (max-width: 560px) { .seg { grid-template-columns: 1fr; } }
+[data-for-type][hidden], [data-hotel-only][hidden] { display: none; }
+.error-page { max-width: 560px; margin: 40px auto; text-align: center; }
+.error-page .code { font-size: 64px; font-weight: 800; letter-spacing: -.04em; color: var(--chili); line-height: 1; }
+.error-page h1 { margin: 12px 0 8px; } .error-page p { color: var(--ink-2); margin: 0 auto 22px; max-width: 46ch; }
+.error-page .actions { justify-content: center; }

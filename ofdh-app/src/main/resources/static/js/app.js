@@ -35,6 +35,41 @@
     });
   });
 
+  /* Sign-in: a demo account only fills the real form; the password is still checked by the server. */
+  $$("[data-fill-email]").forEach((b) => b.addEventListener("click", () => {
+    const email = $("#signin-email"), pw = $("#signin-password");
+    if (!email || !pw) return;
+    email.value = b.dataset.fillEmail; pw.value = b.dataset.fillPassword || "";
+    $$("[data-fill-email]").forEach((x) => x.classList.toggle("filled", x === b));
+    $("#signin-form button[type=submit]")?.focus();
+  }));
+
+  /* Show or hide a password field. */
+  $$("[data-pw-toggle]").forEach((b) => b.addEventListener("click", () => {
+    const input = document.getElementById(b.dataset.pwToggle);
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    b.textContent = show ? "Hide" : "Show";
+    b.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  }));
+
+  /* Registration: show the fields of the chosen customer type, and the hotel name only for a hotel address. */
+  const typeRadios = $$("input[name=customerType]");
+  if (typeRadios.length) {
+    const syncType = () => {
+      const t = $("input[name=customerType]:checked")?.value;
+      $$("[data-for-type]").forEach((el) => { el.hidden = el.dataset.forType !== t; });
+    };
+    typeRadios.forEach((r) => r.addEventListener("change", syncType));
+    syncType();
+  }
+  const addrType = $("select[name=addressType]");
+  if (addrType) {
+    const syncHotel = () => $$("[data-hotel-only]").forEach((el) => { el.hidden = addrType.value !== "Hotel"; });
+    addrType.addEventListener("change", syncHotel);
+    syncHotel();
+  }
+
   /* Hub status filter and similar selects submit on change. */
   $$("select[data-autosubmit]").forEach((s) => s.addEventListener("change", () => s.form.submit()));
 

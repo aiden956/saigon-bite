@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Not allowed')}"></head>
+<body>
+<header th:replace="~{fragments :: top('')}"></header>
+<main>
+  <section class="panel error-page">
+    <div class="code">403</div>
+    <h1>This page is not for your role</h1>
+    <p th:text="${currentUser != null} ? 'You are signed in as ' + ${currentUser.fullName} + ' (' + ${currentUser.role} + '). Each role opens only its own pages.' : 'Sign in with an account of the right role to open this page.'">text</p>
+    <div class="actions">
+      <a class="btn" th:href="@{/}">Go to my pages</a>
+      <form class="inline" method="post" th:action="@{/signout}" th:if="${currentUser != null}"><button class="btn ghost" type="submit">Sign in as someone else</button></form>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

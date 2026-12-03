@@ -35,7 +35,7 @@ public class CheckoutView {
     @GetMapping("/order")
     @Transactional(readOnly = true)
     public String start(@RequestParam(required = false) Long addressId, @RequestParam(required = false) Long hubId,
-                        @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, Model model) {
+                        CurrentUser user, Model model) {
         model.addAttribute("addresses", addresses.findActiveByCustomer(user.accountId()));
         model.addAttribute("addressId", addressId);
         if (addressId != null) {
@@ -52,7 +52,7 @@ public class CheckoutView {
 
     @PostMapping("/order/quote")
     public String quote(@RequestParam Long addressId, @RequestParam Long hubId, @RequestParam(required = false) String voucherCode,
-                        @RequestParam Map<String, String> params, @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user,
+                        @RequestParam Map<String, String> params, CurrentUser user,
                         Model model) {
         List<LineRequest> lines = lines(params);
         QuoteResult q = controller.priceOrder(new OrderDraft(user.accountId(), addressId, hubId, lines, voucherCode));
@@ -73,7 +73,7 @@ public class CheckoutView {
     public String confirm(@RequestParam String key, @RequestParam Long addressId, @RequestParam Long hubId,
                           @RequestParam(required = false) String voucherCode, @RequestParam PaymentMethod method,
                           @RequestParam(required = false) String token, @RequestParam long shownTotal,
-                          @RequestParam Map<String, String> params, @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user,
+                          @RequestParam Map<String, String> params, CurrentUser user,
                           Model model) {
         OrderConfirmation c = controller.confirmOrder(new ConfirmOrderCommand(key, user.accountId(), addressId, hubId,
                 lines(params), voucherCode, method, token, shownTotal));
@@ -84,7 +84,7 @@ public class CheckoutView {
 
     @GetMapping("/orders")
     @Transactional(readOnly = true)
-    public String myOrders(@SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, Model model) {
+    public String myOrders(CurrentUser user, Model model) {
         List<Order> list = orders.findByCustomer(user.accountId());
         list.forEach(o -> o.getPayment().getStatus()); // load inside the transaction
         model.addAttribute("orders", list.stream().limit(30).toList());
@@ -93,7 +93,7 @@ public class CheckoutView {
 
     @GetMapping("/orders/{orderId}")
     @Transactional(readOnly = true)
-    public String receipt(@PathVariable Long orderId, @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, Model model) {
+    public String receipt(@PathVariable Long orderId, CurrentUser user, Model model) {
         Order o = orders.findById(orderId).filter(x -> x.getCustomer().getAccountId().equals(user.accountId()))
                 .orElseThrow(() -> new BusinessRuleException("Order not found."));
         o.getLines().size();

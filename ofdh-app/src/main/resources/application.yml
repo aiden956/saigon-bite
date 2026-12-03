@@ -23,7 +23,16 @@ spring:
   thymeleaf:
     cache: false
 
+logging:
+  level:
+    # NFR3: no request parameters (passwords, passport or card numbers) are written to the log.
+    org.springframework.security: WARN
+    org.springframework.web: INFO
+
 ofdh:
+  auth:               # Sprint 3, T034: sign-in with e-mail and password (BCrypt)
+    show-demo-accounts: ${OFDH_SHOW_DEMO_ACCOUNTS:true}   # lists the seeded accounts on the sign-in page; set false outside the demo
+    demo-password: SaigonBite123!                         # the password of every seeded account (03_sample_data.sql)
   pricing:            # A-02, A-03, A-04 (change here when the client answers Q1 and Q2)
     base-fee: 15000
     base-km: 2

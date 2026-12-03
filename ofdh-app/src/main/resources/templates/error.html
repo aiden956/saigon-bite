@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Something went wrong')}"></head>
+<body>
+<header th:replace="~{fragments :: top('')}"></header>
+<main>
+  <section class="panel error-page">
+    <div class="code" th:text="${status}">500</div>
+    <h1 th:text="${status == 404} ? 'This page does not exist' : 'Something went wrong'">Something went wrong</h1>
+    <p th:text="${status == 404} ? 'Check the address, or go back to your first page.' : 'The request could not be finished. Go back to your first page and try again.'">text</p>
+    <div class="actions"><a class="btn" th:href="@{/}">Go to my pages</a></div>
+  </section>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

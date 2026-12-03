@@ -26,7 +26,7 @@ public class HubFormView {
     }
 
     @PostMapping("/new")
-    public String create(@ModelAttribute("form") HubForm form, @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user,
+    public String create(@ModelAttribute("form") HubForm form, CurrentUser user,
                          Model model, RedirectAttributes ra) {
         try {
             HubDetail d = controller.createHub(form, user.accountId());
@@ -46,7 +46,7 @@ public class HubFormView {
 
     @PostMapping("/{hubId}")
     public String update(@PathVariable Long hubId, @ModelAttribute("form") HubForm form,
-                         @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, Model model, RedirectAttributes ra) {
+                         CurrentUser user, Model model, RedirectAttributes ra) {
         try {
             HubDetail d = controller.updateHub(hubId, form, user.accountId());
             ra.addFlashAttribute("message", "Settings saved.");
@@ -60,7 +60,7 @@ public class HubFormView {
 
     @PostMapping("/{hubId}/{action}")
     public String status(@PathVariable Long hubId, @PathVariable String action,
-                         @SessionAttribute(CurrentUser.SESSION_KEY) CurrentUser user, RedirectAttributes ra) {
+                         CurrentUser user, RedirectAttributes ra) {
         HubDetail d = switch (action) {
             case "pause" -> controller.setHubStatus(hubId, HubStatus.Paused, user.accountId());
             case "resume" -> controller.setHubStatus(hubId, HubStatus.Active, user.accountId());

@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static com.saigonbite.ofdh.TestAuth.as;
 
 import com.saigonbite.ofdh.controller.*;
 import com.saigonbite.ofdh.controller.HubAdminDtos.HubDetail;
 import com.saigonbite.ofdh.controller.PlaceOrderDtos.*;
 import com.saigonbite.ofdh.domain.*;
-import com.saigonbite.ofdh.view.CurrentUser;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -19,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -39,21 +40,15 @@ class WebAndIntegrationTests {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.webAppContextSetup(wac).build();
-    }
-
-    static MockHttpSession as(long id, String role, Long hubId) {
-        MockHttpSession s = new MockHttpSession();
-        s.setAttribute(CurrentUser.SESSION_KEY, new CurrentUser(id, "Test", role, hubId));
-        return s;
+        mvc = MockMvcBuilders.webAppContextSetup(wac).apply(springSecurity()).build();
     }
 
     @Test
     @DisplayName("NFR2: a page of another role is refused (403) and a page without sign-in redirects to the sign-in page")
     void roles() throws Exception {
-        mvc.perform(get("/admin/hubs").session(as(9, "Customer", null))).andExpect(status().isForbidden());
-        mvc.perform(get("/manager/reports").session(as(7, "Shipper", null))).andExpect(status().isForbidden());
-        mvc.perform(post("/shipper/orders/1/claim").session(as(9, "Customer", null))).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/hubs").with(as(9, "Customer", null))).andExpect(status().isForbidden());
+        mvc.perform(get("/manager/reports").with(as(7, "Shipper", null))).andExpect(status().isForbidden());
+        mvc.perform(post("/shipper/orders/1/claim").with(as(9, "Customer", null)).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(get("/customer/order")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/")).andExpect(status().isOk());
     }
@@ -61,14 +56,14 @@ class WebAndIntegrationTests {
     @Test
     @DisplayName("Every main page renders for its role")
     void pagesRender() throws Exception {
-        mvc.perform(get("/customer/order").param("addressId", "1").param("hubId", "1").session(as(9, "Customer", null))).andExpect(status().isOk());
-        mvc.perform(get("/customer/orders").session(as(9, "Customer", null))).andExpect(status().isOk());
-        mvc.perform(get("/kitchen").session(as(4, "Kitchen", 1L))).andExpect(status().isOk());
-        mvc.perform(get("/shipper").session(as(7, "Shipper", null))).andExpect(status().isOk());
-        mvc.perform(get("/admin/hubs").session(as(1, "Admin", null))).andExpect(status().isOk());
-        mvc.perform(get("/admin/hubs/1").session(as(1, "Admin", null))).andExpect(status().isOk());
-        mvc.perform(get("/admin/hubs/new").session(as(1, "Admin", null))).andExpect(status().isOk());
-        mvc.perform(get("/manager/reports").session(as(2, "Manager", null))).andExpect(status().isOk());
+        mvc.perform(get("/customer/order").param("addressId", "1").param("hubId", "1").with(as(9, "Customer", null))).andExpect(status().isOk());
+        mvc.perform(get("/customer/orders").with(as(9, "Customer", null))).andExpect(status().isOk());
+        mvc.perform(get("/kitchen").with(as(4, "Kitchen", 1L))).andExpect(status().isOk());
+        mvc.perform(get("/shipper").with(as(7, "Shipper", null))).andExpect(status().isOk());
+        mvc.perform(get("/admin/hubs").with(as(1, "Admin", null))).andExpect(status().isOk());
+        mvc.perform(get("/admin/hubs/1").with(as(1, "Admin", null))).andExpect(status().isOk());
+        mvc.perform(get("/admin/hubs/new").with(as(1, "Admin", null))).andExpect(status().isOk());
+        mvc.perform(get("/manager/reports").with(as(2, "Manager", null))).andExpect(status().isOk());
     }
 
     @Test
