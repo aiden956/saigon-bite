@@ -15,8 +15,8 @@ public class StaffMember extends UserAccount {
     protected StaffMember() {
     }
 
-    public StaffMember(String fullName, String email, StaffRole staffRole) {
-        super(fullName, email);
+    public StaffMember(String fullName, String email, String passwordHash, StaffRole staffRole) {
+        super(fullName, email, passwordHash);
         this.staffRole = staffRole;
     }
 

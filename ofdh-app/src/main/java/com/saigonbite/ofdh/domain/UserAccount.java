@@ -23,10 +23,21 @@ public abstract class UserAccount {
     protected UserAccount() {
     }
 
-    protected UserAccount(String fullName, String email) {
+    /**
+     * NFR3: only a BCrypt hash is ever stored; the plain password never reaches the domain. The hash is made by the
+     * PasswordEncoder bean before the account is created.
+     */
+    protected UserAccount(String fullName, String email, String passwordHash) {
+        if (passwordHash == null || !passwordHash.matches("^\\$2[aby]\\$\\d{2}\\$.{53}$")) {
+            throw new IllegalArgumentException("passwordHash must be a BCrypt hash");
+        }
         this.fullName = fullName;
         this.email = email;
-        this.passwordHash = "demo-sign-in-no-password";
+        this.passwordHash = passwordHash;
+    }
+
+    public boolean isActive() {
+        return status == RecordStatus.Active;
     }
 
     /** Role name used by the sign-in session and the role check (NFR2). */
@@ -36,4 +47,11 @@ public abstract class UserAccount {
     public String getFullName() { return fullName; }
     public String getEmail() { return email; }
     public RecordStatus getStatus() { return status; }
+    public String getPasswordHash() { return passwordHash; }
+
+    /** Never print the hash (NFR3). */
+    @Override
+    public String toString() {
+        return getClass().getSimpleName() + "[" + accountId + ", " + email + "]";
+    }
 }

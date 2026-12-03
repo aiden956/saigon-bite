@@ -34,6 +34,12 @@ public class DeliveryAddress {
         this.addressType = type;
     }
 
+    /** A hotel address of a tourist names the hotel (shown to the shipper). */
+    public DeliveryAddress(Customer customer, String label, String addressText, String district, AddressType type, String hotelName) {
+        this(customer, label, addressText, district, type);
+        this.hotelName = hotelName;
+    }
+
     /** Text copied into the order so that a later edit of the address does not change it. */
     public String snapshot() {
         return addressText + ", " + district + (hotelName != null ? " (" + hotelName + ")" : "");

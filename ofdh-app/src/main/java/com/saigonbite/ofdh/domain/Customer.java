@@ -8,8 +8,8 @@ public abstract class Customer extends UserAccount {
     protected Customer() {
     }
 
-    protected Customer(String fullName, String email) {
-        super(fullName, email);
+    protected Customer(String fullName, String email, String passwordHash) {
+        super(fullName, email, passwordHash);
     }
 
     public abstract CustomerType getCustomerType();

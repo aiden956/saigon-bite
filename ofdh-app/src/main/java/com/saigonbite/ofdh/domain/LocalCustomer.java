@@ -12,8 +12,8 @@ public class LocalCustomer extends Customer {
     protected LocalCustomer() {
     }
 
-    public LocalCustomer(String fullName, String email, String vietnameseMobile) {
-        super(fullName, email);
+    public LocalCustomer(String fullName, String email, String passwordHash, String vietnameseMobile) {
+        super(fullName, email, passwordHash);
         this.vietnameseMobile = vietnameseMobile;
     }
 

@@ -12,8 +12,8 @@ public class Shipper extends StaffMember {
     protected Shipper() {
     }
 
-    public Shipper(String fullName, String email, String vehiclePlate) {
-        super(fullName, email, StaffRole.Shipper);
+    public Shipper(String fullName, String email, String passwordHash, String vehiclePlate) {
+        super(fullName, email, passwordHash, StaffRole.Shipper);
         this.vehiclePlate = vehiclePlate;
     }
 

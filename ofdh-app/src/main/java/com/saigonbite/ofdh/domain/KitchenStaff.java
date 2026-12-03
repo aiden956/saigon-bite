@@ -13,8 +13,8 @@ public class KitchenStaff extends StaffMember {
     protected KitchenStaff() {
     }
 
-    public KitchenStaff(String fullName, String email, Hub hub) {
-        super(fullName, email, StaffRole.Kitchen);
+    public KitchenStaff(String fullName, String email, String passwordHash, Hub hub) {
+        super(fullName, email, passwordHash, StaffRole.Kitchen);
         this.hub = hub;
     }
 

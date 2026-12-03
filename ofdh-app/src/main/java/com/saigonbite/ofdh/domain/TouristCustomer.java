@@ -13,8 +13,8 @@ public class TouristCustomer extends Customer {
     protected TouristCustomer() {
     }
 
-    public TouristCustomer(String fullName, String email, String passportNumber, String nationality) {
-        super(fullName, email);
+    public TouristCustomer(String fullName, String email, String passwordHash, String passportNumber, String nationality) {
+        super(fullName, email, passwordHash);
         this.passportNumber = passportNumber;
         this.nationality = nationality;
     }
