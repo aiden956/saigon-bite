@@ -3,13 +3,18 @@
 SaigonBite Online Food Delivery Hub Platform, Team G12 (523H0009). Java 21, Spring Boot 4.1.2, Thymeleaf,
 Spring Data JPA + JDBC, PostgreSQL 16 (H2 in PostgreSQL mode for the demo).
 
+Sign in with e-mail and password (Spring Security, BCrypt). Every seeded account uses the demo password
+`SaigonBite123!`; the sign-in page lists them and fills the form for you (turn the list off with
+`OFDH_SHOW_DEMO_ACCOUNTS=false`). New customers can create an account at `/register`.
+
 | Use case | Role to sign in as | Page |
 |---|---|---|
-| UC1 Place an order | Customer (Nguyen Minh Anh, Emma Wilson) | `/customer/order` |
-| S1 Kitchen handling (support flow) | Kitchen (Do Van Nam, Q1 Hub) | `/kitchen` |
-| UC2 Deliver an order | Shipper (Nguyen Van Hung, Le Thanh Son) | `/shipper` |
-| UC3 Manage hubs and kitchen capacity | Admin (Tran Quoc Bao) | `/admin/hubs` |
-| UC4 Produce management reports | Manager (Pham Thu Ha) | `/manager/reports` |
+| S2 Customer registration | nobody signed in | `/register` |
+| UC1 Place an order | Customer (`minhanh@example.test`, `emma.wilson@example.test`) | `/customer/order` |
+| S1 Kitchen handling (support flow) | Kitchen (`kitchen.q1@saigonbite.test`, Q1 Hub) | `/kitchen` |
+| UC2 Deliver an order | Shipper (`shipper.hung@saigonbite.test`, `shipper.son@saigonbite.test`) | `/shipper` |
+| UC3 Manage hubs and kitchen capacity | Admin (`admin@saigonbite.test`) | `/admin/hubs` |
+| UC4 Produce management reports | Manager (`manager@saigonbite.test`) | `/manager/reports` |
 
 ## 1. Quick start (no database to install)
 
@@ -20,7 +25,7 @@ cd ofdh-app
 ./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
 ```
 
-Open http://localhost:8080 and choose an account. The default profile creates an in-memory H2 database from
+Open http://localhost:8080 and sign in (pick a demo account to fill the form). The default profile creates an in-memory H2 database from
 `src/main/resources/db/02_create_tables.sql` and `03_sample_data.sql` at every start, so each run begins from the same
 data. Stop with Ctrl+C.
 
@@ -37,8 +42,9 @@ java -jar target/ofdh-app-0.3.0.jar
 ./mvnw test
 ```
 
-29 tests: the 18 test cases T-01 to T-17 (T-02 has a COD and a card variant), the integration scenario IT-01, role
-checks (NFR2) and domain unit tests. Reports: `target/surefire-reports/`.
+40 tests: the 18 test cases T-01 to T-17 (T-02 has a COD and a card variant), the integration scenario IT-01, role
+checks (NFR2), domain unit tests, and the Sprint 3 sign-in and registration tests (`AuthAndRegistrationTests`: BCrypt,
+wrong password, 403, CSRF, sign-out, Local and Tourist registration, duplicate e-mail, missing fields, archived account). Reports: `target/surefire-reports/`.
 
 ## 3. Run on PostgreSQL 16 (profile `postgres`)
 
@@ -72,10 +78,14 @@ src/main/java/com/saigonbite/ofdh/
   controller/  use case controllers: PlaceOrderController, DeliveryController, HubAdminController, ReportController
   domain/      entities, PricingPolicy, ReportBuilder, reports, enums of the state machines
   dataaccess/  Spring Data repositories, JdbcReportQueryDao (SQL), DistanceProvider, PaymentGateway
-  config/      clock and role check
+  config/      clock, Spring Security (SecurityConfig, AccountPrincipal, AccountDetailsService)
 src/main/resources/db/  01_create_database.sql, 02_create_tables.sql, 03_sample_data.sql
 src/main/resources/templates/  Thymeleaf pages
 ```
 
-Known limits of this increment: the demo sign-in has no password (Spring Security is planned for Sprint 3); the support
-flows S2 to S4 (registration, reference data screens, cancellation, complaints and refunds, archiving) are not built yet.
+Security (Sprint 3 start, T034): `config/SecurityConfig` checks e-mail and password against BCrypt hashes, restricts
+`/customer`, `/kitchen`, `/shipper`, `/admin` and `/manager` to their role (403 otherwise), keeps CSRF on for every form and
+signs out with a POST. Passwords, passport and card numbers are never logged (NFR3).
+
+Known limits of this increment: password reset and editing a profile are not built; the support flows S3 and S4
+(reference data screens, cancellation, complaints and refunds, archiving) are not built yet.
