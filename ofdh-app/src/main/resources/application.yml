@@ -1,17 +1,18 @@
 # OFDH configuration. Author: 523H0009.
-# Default profile: in-memory H2 in PostgreSQL mode, created from db/02_create_tables.sql and db/03_sample_data.sql
-# at every start, so the demo always begins from the same data (NFR7).
-# Profile "postgres": a real PostgreSQL 16 database created with the same scripts (see the Readme).
+# Default profile: persistent file-backed H2 in PostgreSQL mode (./data/saigonbite).
+# DatabaseBootstrapper initializes schema + catalog once on first start and keeps all orders, accounts, and changes
+# across restarts. Automated tests override datasource to in-memory H2 in src/test/resources/application.yml.
+# Profile "postgres": PostgreSQL 16 database created with db/01..03 scripts.
 spring:
   application:
     name: ofdh
   datasource:
-    url: jdbc:h2:mem:ofdh;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;LOCK_TIMEOUT=10000;DB_CLOSE_DELAY=-1
-    username: sa
-    password:
+    url: ${DB_URL:jdbc:h2:file:./data/saigonbite;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;LOCK_TIMEOUT=10000;AUTO_SERVER=TRUE}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
   sql:
     init:
-      mode: always
+      mode: never
       schema-locations: classpath:db/02_create_tables.sql
       data-locations: classpath:db/03_sample_data.sql
       encoding: UTF-8
@@ -30,10 +31,11 @@ logging:
     org.springframework.web: INFO
 
 ofdh:
-  auth:               # Sprint 3, T034: sign-in with e-mail and password (BCrypt)
-    show-demo-accounts: ${OFDH_SHOW_DEMO_ACCOUNTS:true}   # lists the seeded accounts on the sign-in page; set false outside the demo
-    demo-password: SaigonBite123!                         # the password of every seeded account (03_sample_data.sql)
-  pricing:            # A-02, A-03, A-04 (change here when the client answers Q1 and Q2)
+  db:
+    auto-init: ${DB_AUTO_INIT:true}
+  archive:
+    retention-days: 90
+  pricing:            # A-02, A-03, A-04
     base-fee: 15000
     base-km: 2
     per-km-fee: 5000
@@ -53,3 +55,6 @@ spring:
   sql:
     init:
       mode: ${DB_INIT:never}
+ofdh:
+  db:
+    auto-init: false

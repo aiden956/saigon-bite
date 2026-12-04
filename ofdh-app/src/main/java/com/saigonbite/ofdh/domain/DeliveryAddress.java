@@ -40,6 +40,18 @@ public class DeliveryAddress {
         this.hotelName = hotelName;
     }
 
+    public void update(String label, String addressText, String district, AddressType type, String hotelName) {
+        this.label = label;
+        this.addressText = addressText;
+        this.district = district;
+        this.addressType = type;
+        this.hotelName = type == AddressType.Hotel ? hotelName : null;
+    }
+
+    public void archive() {
+        this.status = RecordStatus.Archived;
+    }
+
     /** Text copied into the order so that a later edit of the address does not change it. */
     public String snapshot() {
         return addressText + ", " + district + (hotelName != null ? " (" + hotelName + ")" : "");

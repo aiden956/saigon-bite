@@ -1,4 +1,5 @@
 target/
+ofdh-app/data/
 .env
 .idea/
 .vscode/

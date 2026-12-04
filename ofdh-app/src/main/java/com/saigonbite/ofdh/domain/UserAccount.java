@@ -40,6 +40,20 @@ public abstract class UserAccount {
         return status == RecordStatus.Active;
     }
 
+    public void updateName(String fullName) {
+        this.fullName = fullName;
+    }
+
+    public void updatePasswordHash(String passwordHash) {
+        if (passwordHash == null || !passwordHash.matches("^\\$2[aby]\\$\\d{2}\\$.{53}$")) {
+            throw new IllegalArgumentException("passwordHash must be a BCrypt hash");
+        }
+        this.passwordHash = passwordHash;
+    }
+
+    public void archive() { this.status = RecordStatus.Archived; }
+    public void activate() { this.status = RecordStatus.Active; }
+
     /** Role name used by the sign-in session and the role check (NFR2). */
     public abstract String roleName();
 

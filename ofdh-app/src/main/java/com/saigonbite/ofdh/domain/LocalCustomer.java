@@ -20,4 +20,5 @@ public class LocalCustomer extends Customer {
     @Override
     public CustomerType getCustomerType() { return CustomerType.Local; }
     public String getVietnameseMobile() { return vietnameseMobile; }
+    public void updateMobile(String mobile) { this.vietnameseMobile = mobile; }
 }

@@ -21,6 +21,14 @@ public class Brand {
         this.cuisine = cuisine;
     }
 
+    public void update(String name, String cuisine) {
+        this.name = name;
+        this.cuisine = cuisine;
+    }
+
+    public void archive() { this.status = RecordStatus.Archived; }
+    public void activate() { this.status = RecordStatus.Active; }
+
     public Long getBrandId() { return brandId; }
     public String getName() { return name; }
     public String getCuisine() { return cuisine; }

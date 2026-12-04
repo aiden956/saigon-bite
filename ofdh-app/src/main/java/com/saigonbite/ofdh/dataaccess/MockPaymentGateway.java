@@ -7,8 +7,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.stereotype.Component;
 
 /**
- * Mock provider for the demo (A-06). A token ending in 0002 is declined, every other token is approved. Results are
- * remembered per idempotency key. Author: 523H0009.
+ * Simulated payment provider (A-06, NFR4). A token ending in 0002 is declined; all other tokens are approved. Results
+ * are remembered per idempotency key. Author: 523H0009.
  */
 @Component
 public class MockPaymentGateway implements PaymentGateway {
@@ -28,13 +28,20 @@ public class MockPaymentGateway implements PaymentGateway {
         }
         CaptureResult r;
         if (token != null && token.replaceAll("\\s", "").endsWith("0002")) {
-            r = new CaptureResult(false, null, "The payment was declined by the provider (mock). No order was placed.");
+            r = new CaptureResult(false, null, "The payment was declined by the payment provider. No order was placed.");
         } else {
-            r = new CaptureResult(true, "MOCK-" + Integer.toHexString(key.hashCode()).toUpperCase(), "Approved");
+            r = new CaptureResult(true, "PAY-" + Integer.toHexString(key.hashCode()).toUpperCase(), "Approved");
             successfulCharges.incrementAndGet();
         }
         byKey.put(key, new Entry(amount, r));
         return r;
+    }
+
+    @Override
+    public RefundResult refund(String providerReference, long amount) {
+        if (amount <= 0) return new RefundResult(false, null, "Refund amount must be positive.");
+        String ref = "RF-" + Integer.toHexString((String.valueOf(providerReference) + ":" + amount).hashCode()).toUpperCase();
+        return new RefundResult(true, ref, "Refund completed");
     }
 
     /** For tests: how many distinct charges succeeded. */

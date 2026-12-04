@@ -106,6 +106,20 @@ public class Order {
         payment.orderClosedWithoutDelivery(true);
     }
 
+    /** S3 (FR21, A-05): customer cancels before the kitchen accepts the order. */
+    public void markCancelled(LocalDateTime at) {
+        require(OrderState.PendingKitchen, "cancel");
+        state = OrderState.Cancelled;
+        closedAt = at;
+        payment.orderClosedWithoutDelivery(true);
+    }
+
+    /** S4 (FR24, A-10): archive a closed order older than the retention period. */
+    public void archive(LocalDateTime at) {
+        if (isOpen()) throw new BusinessRuleException("Cannot archive open order #" + orderId + ".");
+        if (archivedAt == null) archivedAt = at;
+    }
+
     public void markPreparing(LocalDateTime at) {
         require(OrderState.Accepted, "start preparing");
         state = OrderState.Preparing;
@@ -160,8 +174,10 @@ public class Order {
     public OrderState getState() { return state; }
     public LocalDateTime getPlacedAt() { return placedAt; }
     public LocalDateTime getAcceptedAt() { return acceptedAt; }
+    public LocalDateTime getPreparingAt() { return preparingAt; }
     public LocalDateTime getReadyAt() { return readyAt; }
     public LocalDateTime getClosedAt() { return closedAt; }
+    public LocalDateTime getArchivedAt() { return archivedAt; }
     public String getRejectReason() { return rejectReason; }
     public BigDecimal getDistanceKm() { return distanceKm; }
     public String getDeliveryAddressSnapshot() { return deliveryAddressSnapshot; }

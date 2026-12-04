@@ -18,4 +18,5 @@ public class Shipper extends StaffMember {
     }
 
     public String getVehiclePlate() { return vehiclePlate; }
+    public void updateVehiclePlate(String vehiclePlate) { this.vehiclePlate = vehiclePlate; }
 }

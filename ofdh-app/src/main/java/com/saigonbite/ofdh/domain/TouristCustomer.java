@@ -22,4 +22,5 @@ public class TouristCustomer extends Customer {
     @Override
     public CustomerType getCustomerType() { return CustomerType.Tourist; }
     public String getNationality() { return nationality; }
+    public void updateNationality(String nationality) { this.nationality = nationality; }
 }

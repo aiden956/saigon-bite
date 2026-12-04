@@ -19,4 +19,5 @@ public class KitchenStaff extends StaffMember {
     }
 
     public Hub getHub() { return hub; }
+    public void assignHub(Hub hub) { this.hub = hub; }
 }

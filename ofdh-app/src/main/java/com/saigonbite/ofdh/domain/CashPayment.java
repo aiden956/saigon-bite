@@ -38,6 +38,16 @@ public class CashPayment extends Payment {
         return false;
     }
 
+    /** S3: office staff settle a recorded COD discrepancy once reconciled with the shipper. */
+    public void settleDiscrepancy(String resolutionNote) {
+        if (status != PaymentStatus.Discrepancy) {
+            throw new BusinessRuleException("Only a COD discrepancy can be settled.");
+        }
+        status = PaymentStatus.Collected;
+        collectedAmount = getAmount();
+        discrepancyNote = (discrepancyNote != null ? discrepancyNote + " · " : "") + "Settled: " + resolutionNote.trim();
+    }
+
     @Override
     public PaymentMethod getMethod() { return PaymentMethod.Cash; }
     public Long getCollectedAmount() { return collectedAmount; }

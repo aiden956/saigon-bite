@@ -37,6 +37,20 @@ public class Voucher {
         this.usageLimit = usageLimit;
     }
 
+    public void update(DiscountType type, long value, long maxDiscount, long minSubtotal, LocalDate from, LocalDate to,
+                       int usageLimit) {
+        this.discountType = type;
+        this.discountValue = value;
+        this.maxDiscount = maxDiscount;
+        this.minSubtotal = minSubtotal;
+        this.validFrom = from;
+        this.validTo = to;
+        this.usageLimit = usageLimit;
+    }
+
+    public void archive() { this.status = RecordStatus.Archived; }
+    public void activate() { this.status = RecordStatus.Active; }
+
     public boolean isValidFor(long subtotal, LocalDate on) {
         return reasonInvalid(subtotal, on) == null;
     }
@@ -63,6 +77,13 @@ public class Voucher {
 
     public Long getVoucherId() { return voucherId; }
     public String getCode() { return code; }
+    public DiscountType getDiscountType() { return discountType; }
+    public long getDiscountValue() { return discountValue; }
+    public long getMaxDiscount() { return maxDiscount; }
+    public long getMinSubtotal() { return minSubtotal; }
+    public LocalDate getValidFrom() { return validFrom; }
+    public LocalDate getValidTo() { return validTo; }
     public int getUsedCount() { return usedCount; }
     public int getUsageLimit() { return usageLimit; }
+    public RecordStatus getStatus() { return status; }
 }
