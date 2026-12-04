@@ -83,6 +83,8 @@ CREATE TABLE menu_item (
     name_en      VARCHAR(80)  NOT NULL,
     description  VARCHAR(200),
     price        BIGINT       NOT NULL CHECK (price > 0),
+    image_path   VARCHAR(200),
+    tags         VARCHAR(100),
     status       VARCHAR(10)  NOT NULL CHECK (status IN ('Active', 'Archived'))
 );
 
