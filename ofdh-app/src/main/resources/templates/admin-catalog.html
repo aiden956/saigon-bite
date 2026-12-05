@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Brands & Menu')}"></head>
+<body>
+<header th:replace="~{fragments :: top('catalog')}"></header>
+<main>
+  <div class="page-head">
+    <div>
+      <h1>Brands &amp; menu catalog</h1>
+      <p class="lede">Manage SaigonBite virtual brands, dishes, prices, food photography, and which hubs cook each dish.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments :: alerts}"></div>
+
+  <!-- Brands section -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Brands</h2>
+      <span class="muted" th:text="${#lists.size(brands)} + ' brands'">6 brands</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Brand</th><th>Cuisine</th><th>Status</th><th class="right">Actions</th></tr></thead>
+        <tbody>
+          <tr th:each="b : ${brands}">
+            <td><b th:text="${b.name}">Pho Pho</b></td>
+            <td th:text="${b.cuisine}">Vietnamese</td>
+            <td><span class="badge" th:classappend="${b.status}" th:text="${b.status}">Active</span></td>
+            <td class="right">
+              <details style="display:inline-block;text-align:left;margin-right:8px">
+                <summary class="btn ghost small" style="list-style:none">Edit</summary>
+                <form method="post" th:action="@{/admin/catalog/brands/{id}(id=${b.brandId})}" class="panel" style="margin-top:8px;padding:12px;min-width:260px">
+                  <div class="stack" style="gap:8px">
+                    <label class="field"><span>Name</span><input type="text" name="name" th:value="${b.name}" maxlength="80" required></label>
+                    <label class="field"><span>Cuisine</span><input type="text" name="cuisine" th:value="${b.cuisine}" maxlength="40" required></label>
+                    <button class="btn leaf small" type="submit">Save</button>
+                  </div>
+                </form>
+              </details>
+              <form class="inline" method="post" th:action="@{/admin/catalog/brands/{id}/status(id=${b.brandId})}">
+                <input type="hidden" name="active" th:value="${b.status.name() != 'Active'}">
+                <button type="submit" class="btn small" th:classappend="${b.status.name() == 'Active'} ? 'danger-ghost' : 'herb'"
+                        th:text="${b.status.name() == 'Active'} ? 'Archive' : 'Activate'">Archive</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <details style="margin-top:16px">
+      <summary class="btn leaf small" style="list-style:none;display:inline-flex">+ Add brand</summary>
+      <form method="post" th:action="@{/admin/catalog/brands}" class="form-grid" style="margin-top:14px">
+        <label class="field"><span>Brand name</span><input type="text" name="name" maxlength="80" required placeholder="e.g. Saigon Grill"></label>
+        <label class="field"><span>Cuisine</span><input type="text" name="cuisine" maxlength="40" required placeholder="e.g. Vietnamese"></label>
+        <div class="wide"><button class="btn" type="submit">Create brand</button></div>
+      </form>
+    </details>
+  </section>
+
+  <!-- Add new menu item -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Add a new dish</h2>
+      <span class="muted">Prices apply to new orders immediately; existing receipts keep their snapshot.</span>
+    </div>
+    <details>
+      <summary class="btn small" style="list-style:none;display:inline-flex">+ New menu item</summary>
+      <form method="post" th:action="@{/admin/catalog/items}" class="form-grid" style="margin-top:16px">
+        <label class="field"><span>Brand</span>
+          <select name="brandId" required>
+            <option th:each="b : ${brands}" th:value="${b.brandId}" th:text="${b.name}">Brand</option>
+          </select></label>
+        <label class="field"><span>Price (VND)</span>
+          <input type="number" name="price" min="1000" step="1000" required placeholder="55000"></label>
+        <label class="field"><span>Vietnamese name</span>
+          <input type="text" name="nameVi" maxlength="120" required placeholder="Phở bò đặc biệt"></label>
+        <label class="field"><span>English name</span>
+          <input type="text" name="nameEn" maxlength="120" required placeholder="Special beef pho"></label>
+        <label class="field wide"><span>Description</span>
+          <input type="text" name="description" maxlength="250" placeholder="Short appetizing description"></label>
+        <label class="field"><span>Tag</span>
+          <select name="tags">
+            <option th:each="t : ${tagOptions}" th:value="${t}" th:text="${t == '' ? 'None' : t}">Tag</option>
+          </select></label>
+        <div class="field"><span>Served at hubs</span>
+          <div class="chips">
+            <label class="chip" th:each="h : ${hubs}">
+              <input type="checkbox" name="hubIds" th:value="${h.hubId}" checked>
+              <span th:text="${h.name}">Q1 Hub</span>
+            </label>
+          </div>
+        </div>
+        <div class="field wide"><span>Dish photo</span>
+          <div class="img-picker">
+            <label class="img-opt" th:each="img, st : ${images}">
+              <input type="radio" name="imagePath" th:value="${img}" th:checked="${st.index == 0}">
+              <img th:src="@{${img}}" alt="Dish photo" loading="lazy">
+            </label>
+          </div>
+        </div>
+        <div class="wide"><button class="btn" type="submit">Add menu item</button></div>
+      </form>
+    </details>
+  </section>
+
+  <!-- Menu items table -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Menu items</h2>
+      <span class="muted" th:text="${#lists.size(items)} + ' dishes in catalog'">28 dishes</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Dish</th><th>Brand</th><th>Tag</th><th class="num">Price</th><th>Hubs</th><th>Status</th><th class="right">Actions</th></tr></thead>
+        <tbody>
+          <tr th:each="row : ${items}" th:with="m=${row.item}">
+            <td>
+              <div style="display:flex;align-items:center;gap:10px">
+                <img th:src="@{${m.imagePath != null ? m.imagePath : '/img/dishes/dish-01.jpg'}}" alt=""
+                     style="width:48px;height:36px;object-fit:cover;border-radius:8px;flex:none" loading="lazy">
+                <div>
+                  <b th:text="${m.nameVi}">Phở bò tái</b>
+                  <div class="muted" th:text="${m.nameEn}">Rare beef pho</div>
+                </div>
+              </div>
+            </td>
+            <td th:text="${m.brand.name}">Pho Pho</td>
+            <td><span class="badge plain" th:if="${m.tags != null and !m.tags.isBlank()}" th:text="${m.tags}">Best Seller</span></td>
+            <td class="num"><b th:text="${#numbers.formatInteger(m.price, 1, 'COMMA')} + ' ₫'">55,000 ₫</b></td>
+            <td class="muted" th:text="${#lists.size(row.hubIds)} + ' hubs'">4 hubs</td>
+            <td><span class="badge" th:classappend="${m.status}" th:text="${m.status}">Active</span></td>
+            <td class="right">
+              <details style="display:inline-block;text-align:left;margin-right:6px">
+                <summary class="btn ghost small" style="list-style:none">Edit</summary>
+                <form method="post" th:action="@{/admin/catalog/items/{id}(id=${m.itemId})}" class="panel" style="margin-top:8px;padding:14px;min-width:320px">
+                  <div class="stack" style="gap:10px">
+                    <label class="field"><span>Brand</span>
+                      <select name="brandId">
+                        <option th:each="b : ${brands}" th:value="${b.brandId}" th:text="${b.name}" th:selected="${b.brandId == m.brand.brandId}">Brand</option>
+                      </select></label>
+                    <label class="field"><span>Vietnamese name</span><input type="text" name="nameVi" th:value="${m.nameVi}" required></label>
+                    <label class="field"><span>English name</span><input type="text" name="nameEn" th:value="${m.nameEn}" required></label>
+                    <label class="field"><span>Description</span><input type="text" name="description" th:value="${m.description}"></label>
+                    <label class="field"><span>Price (VND)</span><input type="number" name="price" min="1000" step="1000" th:value="${m.price}" required></label>
+                    <label class="field"><span>Tag</span>
+                      <select name="tags">
+                        <option th:each="t : ${tagOptions}" th:value="${t}" th:text="${t == '' ? 'None' : t}" th:selected="${t == (m.tags ?: '')}">Tag</option>
+                      </select></label>
+                    <label class="field"><span>Image path</span>
+                      <select name="imagePath">
+                        <option th:each="img : ${images}" th:value="${img}" th:text="${img}" th:selected="${img == m.imagePath}">/img/dishes/dish-01.jpg</option>
+                      </select></label>
+                    <div class="field"><span>Served at hubs</span>
+                      <div class="chips">
+                        <label class="chip" th:each="h : ${hubs}">
+                          <input type="checkbox" name="hubIds" th:value="${h.hubId}" th:checked="${row.hubIds.contains(h.hubId)}">
+                          <span th:text="${h.name}">Hub</span>
+                        </label>
+                      </div>
+                    </div>
+                    <button class="btn leaf small" type="submit">Save dish</button>
+                  </div>
+                </form>
+              </details>
+              <form class="inline" method="post" th:action="@{/admin/catalog/items/{id}/status(id=${m.itemId})}">
+                <input type="hidden" name="active" th:value="${m.status.name() != 'Active'}">
+                <button type="submit" class="btn small" th:classappend="${m.status.name() == 'Active'} ? 'danger-ghost' : 'herb'"
+                        th:text="${m.status.name() == 'Active'} ? 'Archive' : 'Activate'">Archive</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

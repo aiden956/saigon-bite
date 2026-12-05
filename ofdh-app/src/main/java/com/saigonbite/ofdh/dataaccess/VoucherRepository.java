@@ -17,4 +17,8 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from Voucher v where upper(v.code) = upper(:code)")
     Optional<Voucher> findByCodeForUpdate(@Param("code") String code);
+
+    java.util.List<Voucher> findAllByOrderByValidToDescCodeAsc();
+
+    boolean existsByCodeIgnoreCase(String code);
 }

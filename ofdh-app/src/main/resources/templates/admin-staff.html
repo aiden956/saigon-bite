@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Staff Accounts')}"></head>
+<body>
+<header th:replace="~{fragments :: top('staff')}"></header>
+<main>
+  <div class="page-head">
+    <div>
+      <h1>Staff accounts</h1>
+      <p class="lede">Onboard kitchen staff, shippers, office support, managers, and admins. Passwords are stored with BCrypt.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments :: alerts}"></div>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Add staff member</h2><span class="muted">Assign a hub for Kitchen staff or a plate for Shippers</span></div>
+    <form method="post" th:action="@{/admin/staff}" class="form-grid">
+      <label class="field"><span>Role</span>
+        <select name="staffRole" required>
+          <option th:each="r : ${roles}" th:value="${r}" th:text="${r}">Kitchen</option>
+        </select></label>
+      <label class="field"><span>Full name</span>
+        <input type="text" name="fullName" maxlength="100" required placeholder="Nguyen Van A"></label>
+      <label class="field"><span>Work e-mail</span>
+        <input type="email" name="email" maxlength="120" required placeholder="staff@saigonbite.test"></label>
+      <label class="field"><span>Initial password</span>
+        <input type="password" name="password" minlength="8" maxlength="64" required placeholder="At least 8 chars, letters + digits"></label>
+      <label class="field"><span>Assigned hub (Kitchen only)</span>
+        <select name="hubId">
+          <option value="">None / Not Kitchen</option>
+          <option th:each="h : ${hubs}" th:value="${h.hubId}" th:text="${h.name}">Q1 Hub</option>
+        </select></label>
+      <label class="field"><span>Vehicle plate (Shipper only)</span>
+        <input type="text" name="vehiclePlate" maxlength="30" placeholder="59-X1 123.45"></label>
+      <div class="wide"><button class="btn" type="submit">Create staff account</button></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Staff directory</h2>
+      <span class="muted" th:text="${#lists.size(staff)} + ' accounts'">8 accounts</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>E-mail</th><th>Role</th><th>Assignment</th><th>Status</th><th class="right">Actions</th></tr></thead>
+        <tbody>
+          <tr th:each="s : ${staff}">
+            <td><b th:text="${s.fullName}">Name</b></td>
+            <td class="muted" th:text="${s.email}">email</td>
+            <td><span class="badge plain" th:text="${s.role}">Role</span></td>
+            <td class="muted" th:text="${s.hubName != null} ? ${s.hubName} : (${s.vehiclePlate != null} ? ${s.vehiclePlate} : '—')">—</td>
+            <td><span class="badge" th:classappend="${s.status}" th:text="${s.status}">Active</span></td>
+            <td class="right">
+              <details style="display:inline-block;text-align:left;margin-right:6px">
+                <summary class="btn ghost small" style="list-style:none">Edit</summary>
+                <form method="post" th:action="@{/admin/staff/{id}(id=${s.accountId})}" class="panel" style="margin-top:8px;padding:12px;min-width:260px">
+                  <div class="stack" style="gap:8px">
+                    <label class="field"><span>Full name</span><input type="text" name="fullName" th:value="${s.fullName}" required></label>
+                    <label class="field" th:if="${s.role.name() == 'Kitchen'}"><span>Hub</span>
+                      <select name="hubId" required>
+                        <option th:each="h : ${hubs}" th:value="${h.hubId}" th:text="${h.name}" th:selected="${h.hubId == s.hubId}">Hub</option>
+                      </select></label>
+                    <label class="field" th:if="${s.role.name() == 'Shipper'}"><span>Vehicle plate</span>
+                      <input type="text" name="vehiclePlate" th:value="${s.vehiclePlate}" required></label>
+                    <button class="btn leaf small" type="submit">Save</button>
+                  </div>
+                </form>
+              </details>
+              <form class="inline" method="post" th:action="@{/admin/staff/{id}/status(id=${s.accountId})}">
+                <input type="hidden" name="active" th:value="${s.status.name() != 'Active'}">
+                <button type="submit" class="btn small" th:classappend="${s.status.name() == 'Active'} ? 'danger-ghost' : 'herb'"
+                        th:disabled="${s.accountId == currentUser.accountId}"
+                        th:text="${s.status.name() == 'Active'} ? 'Archive' : 'Activate'">Archive</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

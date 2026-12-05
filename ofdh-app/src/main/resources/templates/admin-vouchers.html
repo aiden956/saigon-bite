@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Vouchers')}"></head>
+<body>
+<header th:replace="~{fragments :: top('vouchers')}"></header>
+<main>
+  <div class="page-head">
+    <div>
+      <h1>Vouchers &amp; promotions</h1>
+      <p class="lede">Create percentage or fixed-VND vouchers, adjust usage limits, or retire expired campaigns.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments :: alerts}"></div>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Create voucher</h2><span class="muted">Codes are automatically uppercased</span></div>
+    <form method="post" th:action="@{/admin/vouchers}" class="form-grid">
+      <label class="field"><span>Code</span>
+        <input type="text" name="code" maxlength="30" required placeholder="e.g. LUNCH25" style="text-transform:uppercase"></label>
+      <label class="field"><span>Discount type</span>
+        <select name="discountType">
+          <option th:each="t : ${discountTypes}" th:value="${t}" th:text="${t}">Percent</option>
+        </select></label>
+      <label class="field"><span>Value (% or VND)</span>
+        <input type="number" name="discountValue" min="1" required placeholder="15"></label>
+      <label class="field"><span>Max discount (VND)</span>
+        <input type="number" name="maxDiscount" min="1000" step="1000" required placeholder="30000"></label>
+      <label class="field"><span>Min subtotal (VND)</span>
+        <input type="number" name="minSubtotal" min="0" step="1000" required value="50000"></label>
+      <label class="field"><span>Usage limit</span>
+        <input type="number" name="usageLimit" min="1" required value="500"></label>
+      <label class="field"><span>Valid from</span>
+        <input type="date" name="validFrom" th:value="${today}" required></label>
+      <label class="field"><span>Valid to</span>
+        <input type="date" name="validTo" th:value="${nextYear}" required></label>
+      <div class="wide"><button class="btn" type="submit">Create voucher</button></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>All vouchers</h2>
+      <span class="muted" th:text="${#lists.size(vouchers)} + ' vouchers'">6 vouchers</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Code</th><th>Discount</th><th class="num">Min order</th><th>Validity</th><th class="num">Uses</th><th>Status</th><th class="right">Actions</th></tr></thead>
+        <tbody>
+          <tr th:each="v : ${vouchers}">
+            <td><b th:text="${v.code}">SAVE10</b></td>
+            <td th:text="${v.discountType.name() == 'Percent'} ? ${v.discountValue} + '% (max ' + ${#numbers.formatInteger(v.maxDiscount, 1, 'COMMA')} + ' ₫)' : ${#numbers.formatInteger(v.discountValue, 1, 'COMMA')} + ' ₫'">10%</td>
+            <td class="num" th:text="${#numbers.formatInteger(v.minSubtotal, 1, 'COMMA')} + ' ₫'">50,000 ₫</td>
+            <td class="muted" th:text="${v.validFrom} + ' → ' + ${v.validTo}">2026-01-01 → 2027-12-31</td>
+            <td class="num" th:text="${v.usedCount} + ' / ' + ${v.usageLimit}">0 / 500</td>
+            <td><span class="badge" th:classappend="${v.status}" th:text="${v.status}">Active</span></td>
+            <td class="right">
+              <details style="display:inline-block;text-align:left;margin-right:6px">
+                <summary class="btn ghost small" style="list-style:none">Edit</summary>
+                <form method="post" th:action="@{/admin/vouchers/{id}(id=${v.voucherId})}" class="panel" style="margin-top:8px;padding:12px;min-width:280px">
+                  <div class="stack" style="gap:8px">
+                    <label class="field"><span>Type</span>
+                      <select name="discountType">
+                        <option th:each="t : ${discountTypes}" th:value="${t}" th:text="${t}" th:selected="${t == v.discountType}">Percent</option>
+                      </select></label>
+                    <label class="field"><span>Value</span><input type="number" name="discountValue" min="1" th:value="${v.discountValue}" required></label>
+                    <label class="field"><span>Max discount</span><input type="number" name="maxDiscount" min="1000" th:value="${v.maxDiscount}" required></label>
+                    <label class="field"><span>Min subtotal</span><input type="number" name="minSubtotal" min="0" th:value="${v.minSubtotal}" required></label>
+                    <label class="field"><span>Valid from</span><input type="date" name="validFrom" th:value="${v.validFrom}" required></label>
+                    <label class="field"><span>Valid to</span><input type="date" name="validTo" th:value="${v.validTo}" required></label>
+                    <label class="field"><span>Usage limit</span><input type="number" name="usageLimit" min="1" th:value="${v.usageLimit}" required></label>
+                    <button class="btn leaf small" type="submit">Save voucher</button>
+                  </div>
+                </form>
+              </details>
+              <form class="inline" method="post" th:action="@{/admin/vouchers/{id}/status(id=${v.voucherId})}">
+                <input type="hidden" name="active" th:value="${v.status.name() != 'Active'}">
+                <button type="submit" class="btn small" th:classappend="${v.status.name() == 'Active'} ? 'danger-ghost' : 'herb'"
+                        th:text="${v.status.name() == 'Active'} ? 'Archive' : 'Activate'">Archive</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

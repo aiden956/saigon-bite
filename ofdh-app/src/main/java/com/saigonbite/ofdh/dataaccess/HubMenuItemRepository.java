@@ -23,4 +23,7 @@ public interface HubMenuItemRepository extends JpaRepository<HubMenuItem, HubMen
     @Query("select hmi from HubMenuItem hmi join fetch hmi.item i join fetch i.brand b where hmi.hub.hubId = :hubId "
             + "order by b.name, i.nameEn")
     List<HubMenuItem> findAllByHub(@Param("hubId") Long hubId);
+
+    @Query("select hmi from HubMenuItem hmi join fetch hmi.hub where hmi.item.itemId = :itemId")
+    List<HubMenuItem> findAllByItemId(@Param("itemId") Long itemId);
 }

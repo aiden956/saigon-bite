@@ -16,4 +16,10 @@ public interface BrandRepository extends JpaRepository<Brand, Long> {
 
     @Query("select b from Brand b where b.status = com.saigonbite.ofdh.domain.RecordStatus.Active order by b.name")
     List<Brand> findAllActive();
+
+    List<Brand> findAllByOrderByName();
+
+    boolean existsByNameIgnoreCase(String name);
+
+    boolean existsByNameIgnoreCaseAndBrandIdNot(String name, Long brandId);
 }
