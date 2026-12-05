@@ -43,6 +43,7 @@ public class FixtureDistanceProvider implements DistanceProvider {
         if (reference.isEmpty() || reference.get(0) == null) {
             return false;
         }
+        jdbc.update("DELETE FROM hub_address_distance WHERE address_id = ?", addressId);
         jdbc.update("INSERT INTO hub_address_distance (hub_id, address_id, distance_km) "
                 + "SELECT hub_id, ?, distance_km FROM hub_address_distance WHERE address_id = ?", addressId, reference.get(0));
         return true;

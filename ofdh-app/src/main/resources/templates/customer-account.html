@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Account & Addresses')}"></head>
+<body>
+<header th:replace="~{fragments :: top('account')}"></header>
+<main>
+  <div class="page-head">
+    <div>
+      <h1>Account &amp; saved addresses</h1>
+      <p class="lede">Update your profile details and keep your delivery addresses ready for one-tap checkout.</p>
+    </div>
+    <a class="btn ghost" th:href="@{/customer/order}">Back to checkout</a>
+  </div>
+  <div th:replace="~{fragments :: alerts}"></div>
+
+  <div class="split">
+    <!-- Left column: Saved addresses list + add form -->
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Saved delivery addresses</h2>
+          <span class="muted" th:text="${#lists.size(profile.addresses)} + ' active'">1 active</span>
+        </div>
+        <div class="empty" th:if="${#lists.isEmpty(profile.addresses)}">
+          <b>No active addresses</b>Add a delivery address below to start ordering.
+        </div>
+        <div class="stack" th:unless="${#lists.isEmpty(profile.addresses)}">
+          <article class="panel" style="padding:16px 18px;box-shadow:none" th:each="a : ${profile.addresses}">
+            <div class="panel-head" style="margin-bottom:6px">
+              <div>
+                <h3 style="display:inline" th:text="${a.label}">Home</h3>
+                <span class="badge plain" style="margin-left:6px" th:text="${a.addressType}">Home</span>
+              </div>
+              <form class="inline" method="post" th:action="@{/customer/account/addresses/{id}/archive(id=${a.addressId})}"
+                    data-confirm="Remove this saved address from your checkout list? Past order receipts keep a copy."
+                    data-confirm-title="Remove address" data-confirm-ok="Remove">
+                <button class="btn danger-ghost small" type="submit" th:disabled="${#lists.size(profile.addresses) <= 1}">Remove</button>
+              </form>
+            </div>
+            <p class="muted" style="margin:0 0 10px" th:text="${a.snapshot()}">12 Le Loi, District 1</p>
+
+            <details>
+              <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--leaf-2)">Edit this address</summary>
+              <form method="post" th:action="@{/customer/account/addresses/{id}(id=${a.addressId})}" class="form-grid" style="margin-top:12px">
+                <label class="field"><span>Address type</span>
+                  <select name="addressType">
+                    <option th:each="t : ${addressTypes}" th:value="${t}" th:text="${t}" th:selected="${t == a.addressType}">Home</option>
+                  </select></label>
+                <label class="field"><span>Label</span>
+                  <input type="text" name="label" th:value="${a.label}" maxlength="40" required></label>
+                <label class="field wide" data-hotel-only><span>Hotel name</span>
+                  <input type="text" name="hotelName" th:value="${a.hotelName}" maxlength="100" placeholder="e.g. Rex Hotel"></label>
+                <label class="field wide"><span>Street address</span>
+                  <input type="text" name="addressText" th:value="${a.addressText}" maxlength="200" required></label>
+                <label class="field"><span>District</span>
+                  <select name="district" required>
+                    <option th:each="d : ${districts}" th:value="${d}" th:text="${d}" th:selected="${d == a.district}">District 1</option>
+                  </select></label>
+                <div class="actions" style="align-items:flex-end">
+                  <button class="btn leaf small" type="submit">Save changes</button>
+                </div>
+              </form>
+            </details>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Add a new delivery address</h2>
+          <span class="muted">We deliver within 5 km of active SaigonBite hubs</span>
+        </div>
+        <form method="post" th:action="@{/customer/account/addresses}" class="form-grid">
+          <label class="field"><span>Address type</span>
+            <select name="addressType">
+              <option th:each="t : ${addressTypes}" th:value="${t}" th:text="${t}">Home</option>
+            </select></label>
+          <label class="field"><span>Label</span>
+            <input type="text" name="label" maxlength="40" placeholder="e.g. Home, Office, Hotel"></label>
+          <label class="field wide" data-hotel-only hidden><span>Hotel name</span>
+            <input type="text" name="hotelName" maxlength="100" placeholder="e.g. Caravelle Saigon"></label>
+          <label class="field wide"><span>Street address</span>
+            <input type="text" name="addressText" maxlength="200" required placeholder="House number, street, ward"></label>
+          <label class="field"><span>District</span>
+            <select name="district" required>
+              <option value="">Choose a district…</option>
+              <option th:each="d : ${districts}" th:value="${d}" th:text="${d}">District 1</option>
+            </select></label>
+          <div class="actions" style="align-items:flex-end">
+            <button class="btn" type="submit">Add address</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Right column: Profile form -->
+    <aside class="panel sticky">
+      <div class="panel-head">
+        <h2>Your profile</h2>
+        <span class="badge plain" th:text="${profile.customerType}">Local</span>
+      </div>
+      <form method="post" th:action="@{/customer/account/profile}" class="stack">
+        <label class="field"><span>E-mail</span>
+          <input type="email" th:value="${profile.email}" disabled>
+          <small>Your sign-in e-mail cannot be changed here.</small></label>
+        <label class="field"><span>Full name</span>
+          <input type="text" name="fullName" th:value="${profile.fullName}" maxlength="100" required></label>
+        <label class="field" th:if="${profile.customerType.name() == 'Local'}"><span>Vietnamese mobile</span>
+          <input type="tel" name="vietnameseMobile" th:value="${profile.vietnameseMobile}" required placeholder="0901234567">
+          <small>Used for delivery contact and local e-wallet checkout.</small></label>
+        <label class="field" th:if="${profile.customerType.name() == 'Tourist'}"><span>Nationality</span>
+          <input type="text" name="nationality" th:value="${profile.nationality}" maxlength="40" required></label>
+        <button class="btn leaf block" type="submit">Save profile</button>
+      </form>
+    </aside>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>
