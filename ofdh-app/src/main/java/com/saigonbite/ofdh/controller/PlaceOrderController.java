@@ -68,7 +68,7 @@ public class PlaceOrderController {
             Hub hub = hubs.findById(hubId).orElseThrow(() -> new BusinessRuleException("Unknown hub."));
             List<MenuEntry> items = hubItems.findAvailableByHub(hubId).stream().map(HubMenuItem::getItem)
                     .map(m -> new MenuEntry(m.getItemId(), m.getBrand().getName(), m.getNameVi(), m.getNameEn(),
-                            m.getDescription(), m.getPrice())).toList();
+                            m.getDescription(), m.getPrice(), m.getImagePath(), m.getTags())).toList();
             return new HubMenu(hubId, hub.getName(), items);
         });
     }

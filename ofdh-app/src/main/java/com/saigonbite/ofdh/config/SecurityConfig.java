@@ -11,18 +11,24 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
 
 /**
- * Sign-in with e-mail and password (Sprint 3, T034). Passwords are checked against BCrypt hashes; every role
- * restriction is enforced here by URL prefix (NFR2): not signed in goes to the sign-in page, a signed-in user of
- * another role gets 403. CSRF protection is on for every form; sign-out is a POST. Author: 523H0009.
+ * Spring Security configuration: e-mail + BCrypt password sign-in, public storefront at /, strict URL role rules
+ * (NFR2), CSRF protection on every form, and POST sign-out. Author: 523H0009.
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-    /** The first page of each role after sign-in. */
-    public static final Map<String, String> HOME = Map.of("Customer", "/customer/order", "Kitchen", "/kitchen",
-            "Shipper", "/shipper", "Admin", "/admin/hubs", "Manager", "/manager/reports");
+    /** The default landing page of each role after sign-in. */
+    public static final Map<String, String> HOME = Map.of(
+            "Customer", "/customer/order",
+            "Kitchen", "/kitchen",
+            "Shipper", "/shipper",
+            "Office", "/office",
+            "Admin", "/admin/hubs",
+            "Manager", "/manager/reports");
 
     public static Optional<String> homeOf(String role) {
         return Optional.ofNullable(HOME.get(role));
@@ -35,21 +41,24 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/register", "/error", "/css/**", "/js/**", "/img/**", "/favicon.ico").permitAll()
-                        .requestMatchers("/customer/**").hasRole("CUSTOMER")
-                        .requestMatchers("/kitchen/**").hasRole("KITCHEN")
-                        .requestMatchers("/shipper/**").hasRole("SHIPPER")
+        HttpSessionRequestCache cache = new HttpSessionRequestCache();
+        http.requestCache(rc -> rc.requestCache(cache))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/", "/login", "/register", "/error", "/css/**", "/js/**", "/img/**", "/favicon.ico").permitAll()
+                        .requestMatchers("/customer/**", "/api/customer/**").hasRole("CUSTOMER")
+                        .requestMatchers("/kitchen/**", "/api/kitchen/**").hasRole("KITCHEN")
+                        .requestMatchers("/shipper/**", "/api/shipper/**").hasRole("SHIPPER")
+                        .requestMatchers("/office/**").hasRole("OFFICE")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/manager/**").hasRole("MANAGER")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
-                        .loginPage("/")
+                        .loginPage("/login")
                         .loginProcessingUrl("/signin")
                         .usernameParameter("email")
                         .passwordParameter("password")
-                        .successHandler(roleHome())
-                        .failureUrl("/?error")
+                        .successHandler(roleHome(cache))
+                        .failureUrl("/login?error")
                         .permitAll())
                 .logout(out -> out
                         .logoutUrl("/signout")
@@ -60,10 +69,21 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** After sign-in every role lands on its own first page; a role without pages stays on the sign-in page. */
-    private static AuthenticationSuccessHandler roleHome() {
+    /** After sign-in, honor safe Customer checkout redirect if present; otherwise land on the role's default home. */
+    private static AuthenticationSuccessHandler roleHome(HttpSessionRequestCache cache) {
         return (req, res, auth) -> {
             String role = ((AccountPrincipal) auth.getPrincipal()).getCurrentUser().role();
+            String next = req.getParameter("next");
+            if ("Customer".equals(role) && next != null && next.startsWith("/customer/")) {
+                res.sendRedirect(req.getContextPath() + next);
+                return;
+            }
+            SavedRequest saved = cache.getRequest(req, res);
+            if (saved != null && "Customer".equals(role) && saved.getRedirectUrl().contains("/customer/")) {
+                cache.removeRequest(req, res);
+                res.sendRedirect(saved.getRedirectUrl());
+                return;
+            }
             res.sendRedirect(req.getContextPath() + homeOf(role).orElse("/"));
         };
     }

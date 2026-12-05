@@ -19,7 +19,10 @@
 
   <section class="panel">
     <div class="panel-head"><h2>Deliver to</h2>
-      <span class="muted" th:if="${addressId != null}">Tap another address to change it</span></div>
+      <div class="actions">
+        <span class="muted" th:if="${addressId != null}">Tap another address to change it</span>
+        <a class="btn ghost small" th:href="@{/customer/account}">Manage addresses</a>
+      </div></div>
     <div class="pick-grid" th:unless="${#lists.isEmpty(addresses)}">
       <a class="pick" th:each="a : ${addresses}" th:href="@{/customer/order(addressId=${a.addressId})}"
          th:classappend="${a.addressId == addressId} ? 'on'" th:attr="aria-current=${a.addressId == addressId} ? 'true' : null">
@@ -28,7 +31,7 @@
         <p class="addr" th:text="${a.snapshot()}">12 Le Loi, District 1</p>
       </a>
     </div>
-    <div class="empty" th:if="${#lists.isEmpty(addresses)}"><b>No saved address</b>Add a delivery address to your account first.</div>
+    <div class="empty" th:if="${#lists.isEmpty(addresses)}"><b>No saved address</b><a th:href="@{/customer/account}">Add a delivery address</a> to your account first.</div>
   </section>
 
   <section class="panel" th:if="${hubs != null}">
@@ -60,29 +63,40 @@
     </div>
   </section>
 
-  <form id="menu-form" th:if="${menu != null}" method="post" th:action="@{/customer/order/quote}" class="split" style="margin-top:18px">
+  <form id="menu-form" th:if="${menu != null}" method="post" th:action="@{/customer/order/quote}" class="split" style="margin-top:18px"
+        th:attr="data-hub-id=${hubId}">
     <input type="hidden" name="addressId" th:value="${addressId}"><input type="hidden" name="hubId" th:value="${hubId}">
     <section class="panel">
       <div class="panel-head"><h2 th:text="'Menu at ' + ${menu.hubName}">Menu</h2>
-        <span class="muted" th:text="${#lists.size(menu.items)} + ' dishes available now'">12 dishes</span></div>
+        <span class="muted" th:text="${#lists.size(menu.items)} + ' dishes available now'">28 dishes</span></div>
       <div class="menu-tools">
         <label class="search"><span class="sr-only">Search dishes</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-          <input id="menu-search" type="search" placeholder="Search pho, banh mi, chicken…" autocomplete="off"></label>
+          <input id="menu-search" type="search" placeholder="Search pho, banh mi, broken rice, coffee…" autocomplete="off"></label>
         <div class="chips" role="group" aria-label="Brands">
           <button type="button" class="chip on" data-brand-filter="all" aria-pressed="true">All</button>
-          <button type="button" class="chip" th:each="b : ${brands}" th:attr="data-brand-filter=${#strings.toLowerCase(#strings.replace(b, ' ', '-'))}"
+          <button type="button" class="chip" th:each="b : ${brands}"
+                  th:attr="data-brand-filter=${#strings.toLowerCase(#strings.replace(#strings.replace(b, '&', ''), ' ', '-'))}"
                   aria-pressed="false" th:text="${b}">Brand</button>
+        </div>
+        <div class="chips" role="group" aria-label="Tags" th:unless="${#lists.isEmpty(tags)}">
+          <button type="button" class="chip on" data-tag-filter="all" aria-pressed="true">All tags</button>
+          <button type="button" class="chip" th:each="t : ${tags}" th:attr="data-tag-filter=${#strings.toLowerCase(t)}"
+                  aria-pressed="false" th:text="${t}">Best Seller</button>
         </div>
       </div>
       <div class="empty" th:if="${#lists.isEmpty(menu.items)}"><b>Nothing to order here right now</b>Every dish at this hub is sold out. Choose another hub.</div>
-      <div class="brand-block" th:each="b : ${brands}" th:with="slug=${#strings.toLowerCase(#strings.replace(b, ' ', '-'))}">
+      <div class="brand-block" th:each="b : ${brands}" th:with="slug=${#strings.toLowerCase(#strings.replace(#strings.replace(b, '&', ''), ' ', '-'))}">
         <div class="brand-title" th:attr="data-brand=${slug}"><span class="dot" aria-hidden="true"></span>
           <div><h2 th:text="${b}">Pho Pho</h2></div></div>
         <div class="dishes">
           <article class="dish" th:each="m : ${menu.items}" th:if="${m.brand == b}"
-                   th:attr="data-brand=${slug},data-price=${m.price},data-name=${m.nameVi},data-search=${#strings.toLowerCase(m.nameVi + ' ' + m.nameEn + ' ' + m.brand + ' ' + (m.description ?: ''))}">
-            <div class="dish-art"><span class="price-tag" th:text="${#numbers.formatInteger(m.price, 1, 'COMMA')} + ' ₫'">55,000 ₫</span></div>
+                   th:attr="data-item-id=${m.itemId},data-brand=${slug},data-tag=${m.tags != null ? #strings.toLowerCase(m.tags) : ''},data-price=${m.price},data-name=${m.nameVi},data-search=${#strings.toLowerCase(m.nameVi + ' ' + m.nameEn + ' ' + m.brand + ' ' + (m.tags ?: '') + ' ' + (m.description ?: ''))}">
+            <div class="dish-art photo">
+              <img th:src="@{${m.imagePath}}" th:alt="${m.nameEn}" loading="lazy">
+              <span class="dish-tag" th:if="${m.tags != null and !m.tags.isBlank()}" th:text="${m.tags}">Best Seller</span>
+              <span class="price-tag" th:text="${#numbers.formatInteger(m.price, 1, 'COMMA')} + ' ₫'">55,000 ₫</span>
+            </div>
             <div class="dish-body">
               <h3 lang="vi" th:text="${m.nameVi}">Phở bò tái</h3>
               <span class="en" th:text="${m.nameEn}">Rare beef pho</span>
@@ -105,9 +119,12 @@
       <p class="cart-empty" id="cart-empty">Add dishes with the + buttons.</p>
       <div class="sum-row"><span>Food subtotal</span><b id="cart-subtotal">0 VND</b></div>
       <div class="sum-row"><span>Delivery fee</span><span class="muted">next step</span></div>
-      <label class="field" style="margin:16px 0"><span>Voucher code</span>
-        <input type="text" name="voucherCode" placeholder="e.g. SAVE10" autocomplete="off" style="text-transform:uppercase">
+      <label class="field" style="margin:16px 0 8px"><span>Voucher code</span>
+        <input type="text" id="cart-voucher" name="voucherCode" placeholder="e.g. SAVE10" autocomplete="off" style="text-transform:uppercase">
         <small>One voucher per order. Only one discount applies: the voucher or the quiet-hub 5 %, whichever is larger.</small></label>
+      <div class="chips" style="margin-bottom:16px" th:unless="${#lists.isEmpty(vouchers)}">
+        <button type="button" class="chip" th:each="v : ${vouchers}" th:attr="data-apply-voucher=${v.code}" th:text="${v.code}">SAVE10</button>
+      </div>
       <button class="btn big block" type="submit">See full price</button>
       <p class="hint">Nothing is charged yet. You confirm the order and pay on the next page.</p>
     </aside>

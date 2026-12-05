@@ -39,7 +39,7 @@ public class RegistrationView {
         try {
             Registered r = controller.registerCustomer(form);
             ra.addFlashAttribute("registeredEmail", r.email());
-            return "redirect:/";
+            return "redirect:/login";
         } catch (BusinessRuleException e) {
             form.clearPasswords();
             model.addAttribute("errors", e.getReasons()); // showErrors: nothing saved, details kept

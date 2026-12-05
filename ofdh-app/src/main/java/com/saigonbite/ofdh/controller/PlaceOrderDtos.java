@@ -17,7 +17,12 @@ public final class PlaceOrderDtos {
                             int loadPercent, boolean selectable) {}
 
     /** getHubMenu result row. */
-    public record MenuEntry(Long itemId, String brand, String nameVi, String nameEn, String description, long price) {}
+    public record MenuEntry(Long itemId, String brand, String nameVi, String nameEn, String description, long price,
+                            String imagePath, String tags) {
+        public MenuEntry(Long itemId, String brand, String nameVi, String nameEn, String description, long price) {
+            this(itemId, brand, nameVi, nameEn, description, price, null, null);
+        }
+    }
 
     public record HubMenu(Long hubId, String hubName, List<MenuEntry> items) {}
 

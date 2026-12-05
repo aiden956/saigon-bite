@@ -5,7 +5,7 @@
 <header th:replace="~{fragments :: top('register')}"></header>
 <main class="narrow" style="max-width:720px">
   <div class="page-head"><div>
-    <p style="margin:0 0 6px"><a th:href="@{/}">Back to sign in</a></p>
+    <p style="margin:0 0 6px"><a th:href="@{/login}">Back to sign in</a></p>
     <h1>Create a customer account</h1>
     <p class="lede">One account for ordering from every SaigonBite hub. Add where we should deliver, and you can order straight away.</p>
   </div></div>
@@ -68,7 +68,7 @@
 
     <div class="actions" style="margin-top:24px">
       <button class="btn big" type="submit">Create account</button>
-      <a class="btn ghost" th:href="@{/}">I already have an account</a>
+      <a class="btn ghost" th:href="@{/login}">I already have an account</a>
     </div>
   </form>
 </main>

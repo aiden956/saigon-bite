@@ -1,10 +1,16 @@
-/* SaigonBite OFDH: small progressive enhancements. Every page still works without JavaScript; the server checks every rule.
+/* SaigonBite OFDH: progressive enhancements. Every page works without JavaScript; the server enforces every rule.
    Author: 523H0009 (Le Duy Hai Dang). */
 (function () {
   "use strict";
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const vnd = (n) => n.toLocaleString("en-US") + " VND";
+  const CART_KEY = "saigonbite_cart_v1";
+
+  /* Clear saved cart once an order is confirmed. */
+  if ($("[data-clear-cart='1']")) {
+    try { localStorage.removeItem(CART_KEY); } catch (_) {}
+  }
 
   /* Toasts: success messages fade after a few seconds. */
   $$(".toast").forEach((t) => {
@@ -13,7 +19,7 @@
     setTimeout(close, 5500);
   });
 
-  /* Confirm dialog for forms marked data-confirm (pause, archive, reject, report a failure). */
+  /* Confirm dialog for forms marked data-confirm (pause, archive, reject, cancel, report a failure). */
   const dlg = $("#confirm-dialog");
   $$("form[data-confirm]").forEach((f) => {
     f.addEventListener("submit", (e) => {
@@ -35,25 +41,17 @@
     });
   });
 
-  /* Sign-in: a demo account only fills the real form; the password is still checked by the server. */
-  $$("[data-fill-email]").forEach((b) => b.addEventListener("click", () => {
-    const email = $("#signin-email"), pw = $("#signin-password");
-    if (!email || !pw) return;
-    email.value = b.dataset.fillEmail; pw.value = b.dataset.fillPassword || "";
-    $$("[data-fill-email]").forEach((x) => x.classList.toggle("filled", x === b));
-    $("#signin-form button[type=submit]")?.focus();
-  }));
-
   /* Show or hide a password field. */
   $$("[data-pw-toggle]").forEach((b) => b.addEventListener("click", () => {
     const input = document.getElementById(b.dataset.pwToggle);
+    if (!input) return;
     const show = input.type === "password";
     input.type = show ? "text" : "password";
     b.textContent = show ? "Hide" : "Show";
     b.setAttribute("aria-label", show ? "Hide password" : "Show password");
   }));
 
-  /* Registration: show the fields of the chosen customer type, and the hotel name only for a hotel address. */
+  /* Registration & account forms: toggle fields by customer type / address type. */
   const typeRadios = $$("input[name=customerType]");
   if (typeRadios.length) {
     const syncType = () => {
@@ -63,25 +61,53 @@
     typeRadios.forEach((r) => r.addEventListener("change", syncType));
     syncType();
   }
-  const addrType = $("select[name=addressType]");
-  if (addrType) {
-    const syncHotel = () => $$("[data-hotel-only]").forEach((el) => { el.hidden = addrType.value !== "Hotel"; });
+  $$("select[name=addressType]").forEach((addrType) => {
+    const scope = addrType.closest("form") || document;
+    const syncHotel = () => $$("[data-hotel-only]", scope).forEach((el) => { el.hidden = addrType.value !== "Hotel"; });
     addrType.addEventListener("change", syncHotel);
     syncHotel();
-  }
+  });
 
   /* Hub status filter and similar selects submit on change. */
   $$("select[data-autosubmit]").forEach((s) => s.addEventListener("change", () => s.form.submit()));
 
-  /* ---------- Checkout menu: steppers, live cart, search and brand filter ---------- */
+  /* ---------- Storefront & Checkout menu: persistent cart, steppers, search, brand & tag filters ---------- */
   const menu = $("#menu-form");
   if (menu) {
+    const scope = menu.closest("[data-cart-scope]") || menu;
     const lines = $("#cart-lines"), empty = $("#cart-empty"), subtotal = $("#cart-subtotal"), count = $("#cart-count");
     const mCount = $("#m-count"), mTotal = $("#m-total");
+    const voucherInput = $("#cart-voucher") || $("input[name=voucherCode]", scope);
     const dishes = $$(".dish", menu);
     const clamp = (v) => Math.max(0, Math.min(20, Number.isFinite(v) ? v : 0));
+
+    const loadCart = () => {
+      try { return JSON.parse(localStorage.getItem(CART_KEY) || "null") || { items: {}, voucher: "" }; }
+      catch (_) { return { items: {}, voucher: "" }; }
+    };
+    const saveCart = (items, voucher) => {
+      try { localStorage.setItem(CART_KEY, JSON.stringify({ hubId: menu.dataset.hubId || "", items, voucher: voucher || "" })); }
+      catch (_) {}
+    };
+
+    /* Hydrate from localStorage so items added on / carry into /customer/order seamlessly. */
+    const stored = loadCart();
+    if (stored && stored.items) {
+      dishes.forEach((d) => {
+        const id = d.dataset.itemId;
+        const input = $("input[type=number]", d);
+        if (id && stored.items[id] && parseInt(input.value || "0", 10) === 0) {
+          input.value = clamp(parseInt(stored.items[id], 10));
+        }
+      });
+    }
+    if (voucherInput && !voucherInput.value && stored.voucher) {
+      voucherInput.value = stored.voucher;
+    }
+
     const render = () => {
       let sum = 0, n = 0;
+      const itemsMap = {};
       lines.innerHTML = "";
       dishes.forEach((d) => {
         const input = $("input[type=number]", d);
@@ -89,6 +115,7 @@
         if (String(q) !== input.value) input.value = q;
         d.classList.toggle("in-cart", q > 0);
         if (q > 0) {
+          if (d.dataset.itemId) itemsMap[d.dataset.itemId] = q;
           const price = Number(d.dataset.price);
           sum += q * price; n += q;
           const li = document.createElement("li");
@@ -105,7 +132,9 @@
       if (mCount) { mCount.textContent = n === 1 ? "1 item" : n + " items"; mTotal.textContent = vnd(sum); }
       document.body.classList.toggle("has-mobile-cart", n > 0);
       $(".mobile-cart")?.toggleAttribute("hidden", n === 0);
+      saveCart(itemsMap, voucherInput ? voucherInput.value.trim().toUpperCase() : "");
     };
+
     dishes.forEach((d) => {
       const input = $("input[type=number]", d);
       $$("button[data-step]", d).forEach((b) => b.addEventListener("click", () => {
@@ -114,31 +143,55 @@
       }));
       input.addEventListener("input", render);
     });
+    voucherInput?.addEventListener("input", () => {
+      const cur = loadCart();
+      saveCart(cur.items || {}, voucherInput.value.trim().toUpperCase());
+    });
+    $$("[data-apply-voucher]").forEach((btn) => btn.addEventListener("click", () => {
+      const code = btn.dataset.applyVoucher;
+      if (voucherInput) {
+        voucherInput.value = code;
+        voucherInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      $$("[data-apply-voucher]").forEach((x) => {
+        const on = x.dataset.applyVoucher === code;
+        x.classList.toggle("applied", on);
+        const cta = $(".v-cta", x);
+        if (cta) cta.textContent = on ? "Applied ✓" : "Apply";
+      });
+    }));
     render();
 
     const search = $("#menu-search");
-    const chips = $$("[data-brand-filter]");
-    let brand = "all";
+    const brandChips = $$("[data-brand-filter]");
+    const tagChips = $$("[data-tag-filter]");
+    let brand = "all", tag = "all";
     const filter = () => {
       const q = (search?.value || "").trim().toLowerCase();
       dishes.forEach((d) => {
         const okBrand = brand === "all" || d.dataset.brand === brand;
-        const okText = !q || d.dataset.search.includes(q);
-        d.hidden = !(okBrand && okText);
+        const okTag = tag === "all" || (d.dataset.tag || "") === tag;
+        const okText = !q || (d.dataset.search || "").includes(q);
+        d.hidden = !(okBrand && okTag && okText);
       });
       $$(".brand-block", menu).forEach((b) => { b.hidden = $$(".dish:not([hidden])", b).length === 0; });
       const none = $("#menu-none");
       if (none) none.hidden = dishes.some((d) => !d.hidden);
     };
     search?.addEventListener("input", filter);
-    chips.forEach((c) => c.addEventListener("click", () => {
+    brandChips.forEach((c) => c.addEventListener("click", () => {
       brand = c.dataset.brandFilter;
-      chips.forEach((x) => { x.classList.toggle("on", x === c); x.setAttribute("aria-pressed", x === c); });
+      brandChips.forEach((x) => { x.classList.toggle("on", x === c); x.setAttribute("aria-pressed", x === c); });
+      filter();
+    }));
+    tagChips.forEach((c) => c.addEventListener("click", () => {
+      tag = c.dataset.tagFilter;
+      tagChips.forEach((x) => { x.classList.toggle("on", x === c); x.setAttribute("aria-pressed", x === c); });
       filter();
     }));
   }
 
-  /* ---------- Quote: the card or wallet number is asked for only when the method is online ---------- */
+  /* ---------- Quote: payment method details (card/wallet) ---------- */
   const token = $(".token-field");
   if (token) {
     const sync = () => {
@@ -146,7 +199,8 @@
       const online = m && m.value !== "Cash";
       token.hidden = !online;
       const label = $("[data-token-label]", token);
-      if (label && m) label.textContent = m.value === "Card" ? "Card number" : "E-wallet number";
+      if (label && m) label.textContent = m.value === "Card" ? "Card number" : "E-wallet mobile / account";
+      $$("[data-pay-extra]").forEach((el) => { el.hidden = !m || el.dataset.payExtra !== m.value; });
     };
     $$("input[name=method]").forEach((r) => r.addEventListener("change", sync));
     sync();

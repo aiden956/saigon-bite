@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Sign in')}"></head>
+<body>
+<header th:replace="~{fragments :: top('login')}"></header>
+<main>
+  <div th:replace="~{fragments :: alerts}"></div>
+  <div class="signin">
+    <section class="signin-hero">
+      <h1>Saigon kitchens, delivered hot to your door</h1>
+      <p>Order pho, banh mi, broken rice, healthy bowls, desserts, and iced coffee freshly cooked at the SaigonBite hub nearest you.</p>
+      <div class="plates" aria-hidden="true">
+        <span class="photo" th:style="'background-image:url(' + @{/img/dishes/dish-01.jpg} + ')'"></span>
+        <span class="photo" th:style="'background-image:url(' + @{/img/dishes/dish-04.jpg} + ')'"></span>
+        <span class="photo" th:style="'background-image:url(' + @{/img/dishes/dish-25.jpg} + ')'"></span>
+      </div>
+      <div class="facts">
+        <div><b>28+ dishes</b>across 6 Saigon brands</div>
+        <div><b>5% off</b>at quiet kitchen hubs</div>
+        <div><b>Cash, wallet &amp; card</b>locals and visitors</div>
+      </div>
+    </section>
+
+    <section class="stack">
+      <form class="panel auth-card" method="post" th:action="@{/signin}" id="signin-form">
+        <input type="hidden" name="next" th:if="${next != null}" th:value="${next}">
+        <h2 class="auth-title">Welcome back</h2>
+        <p class="lede" style="margin:0 0 18px">Sign in with your SaigonBite e-mail and password.</p>
+        <div class="alert err" role="alert" th:if="${param.error}"><div><b>Sign-in failed</b>The e-mail or password is wrong, or the account is no longer active.</div></div>
+        <div class="alert ok" role="status" th:if="${param.signedout}"><div><b>Signed out</b>See you next time.</div></div>
+        <div class="alert ok" role="status" th:if="${registeredEmail}"><div><b>Account created</b>Sign in with your new password to complete your order.</div></div>
+        <label class="field"><span>E-mail</span>
+          <input type="email" name="email" id="signin-email" autocomplete="username" required autofocus
+                 th:value="${registeredEmail != null} ? ${registeredEmail} : ''" placeholder="you@example.com"></label>
+        <label class="field" style="margin-top:14px"><span>Password</span>
+          <span class="pw">
+            <input type="password" name="password" id="signin-password" autocomplete="current-password" required placeholder="Enter your password">
+            <button type="button" class="pw-toggle" data-pw-toggle="signin-password" aria-label="Show password">Show</button>
+          </span></label>
+        <button class="btn big block" type="submit" style="margin-top:20px">Sign in</button>
+        <p class="auth-alt">New to SaigonBite? <a th:href="@{/register}">Create a customer account</a></p>
+        <p class="auth-alt" style="margin-top:8px"><a th:href="@{/}">← Back to menu</a></p>
+      </form>
+    </section>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

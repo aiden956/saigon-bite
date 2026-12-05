@@ -6,7 +6,7 @@
 <main class="narrow">
   <ol class="steps" aria-label="Progress" th:if="${c.placed()}"><li class="done">Address</li><li class="done">Hub</li><li class="done">Cart</li><li class="done">Payment</li><li class="on">Confirmed</li></ol>
 
-  <section class="panel" th:if="${c.placed()}">
+  <section class="panel" th:if="${c.placed()}" data-clear-cart="1">
     <div class="hero-ok"><div class="seal" aria-hidden="true">✓</div>
       <h1 th:text="${c.outcome.name() == 'AlreadyPlaced'} ? 'Already placed' : 'Order placed'">Order placed</h1>
       <p th:text="${c.outcome.name() == 'AlreadyPlaced'} ? 'You confirmed this order before, so no second order was made. Here it is.' : 'The kitchen has your order. We will show each step here.'">text</p></div>

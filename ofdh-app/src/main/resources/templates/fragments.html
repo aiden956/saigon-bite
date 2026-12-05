@@ -19,21 +19,44 @@
 
 <header th:fragment="top(active)" class="appbar" th:with="u=${currentUser}">
   <div class="appbar-in">
-    <a class="mark" th:href="@{/}"><svg th:replace="~{fragments :: logo}"></svg>SaigonBite<small>OFDH</small></a>
-    <nav class="appnav" aria-label="Main" th:if="${u != null}">
-      <th:block th:if="${u.role == 'Customer'}">
-        <a th:href="@{/customer/order}" th:classappend="${active == 'order'} ? 'on'">Order food</a>
-        <a th:href="@{/customer/orders}" th:classappend="${active == 'orders'} ? 'on'">My orders</a></th:block>
-      <th:block th:if="${u.role == 'Kitchen'}"><a th:href="@{/kitchen}" class="on">Kitchen display</a></th:block>
-      <th:block th:if="${u.role == 'Shipper'}"><a th:href="@{/shipper}" class="on">Deliveries</a></th:block>
-      <th:block th:if="${u.role == 'Admin'}">
-        <a th:href="@{/admin/hubs}" th:classappend="${active == 'hubs'} ? 'on'">Hubs</a>
-        <a th:href="@{/admin/hubs/new}" th:classappend="${active == 'newhub'} ? 'on'">New hub</a></th:block>
-      <th:block th:if="${u.role == 'Manager'}"><a th:href="@{/manager/reports}" class="on">Reports</a></th:block>
+    <a class="mark" th:href="@{/}"><svg th:replace="~{fragments :: logo}"></svg>SaigonBite<small>Ho Chi Minh City</small></a>
+    <nav class="appnav" aria-label="Main">
+      <th:block th:if="${u == null}">
+        <a th:href="@{/}" th:classappend="${active == 'storefront'} ? 'on'">Menu</a>
+      </th:block>
+      <th:block th:if="${u != null and u.role == 'Customer'}">
+        <a th:href="@{/}" th:classappend="${active == 'storefront'} ? 'on'">Explore</a>
+        <a th:href="@{/customer/order}" th:classappend="${active == 'order'} ? 'on'">Checkout</a>
+        <a th:href="@{/customer/orders}" th:classappend="${active == 'orders'} ? 'on'">My orders</a>
+        <a th:href="@{/customer/account}" th:classappend="${active == 'account'} ? 'on'">Account</a>
+      </th:block>
+      <th:block th:if="${u != null and u.role == 'Kitchen'}">
+        <a th:href="@{/kitchen}" th:classappend="${active == 'kitchen'} ? 'on'">Kitchen display</a>
+      </th:block>
+      <th:block th:if="${u != null and u.role == 'Shipper'}">
+        <a th:href="@{/shipper}" th:classappend="${active == 'shipper'} ? 'on'">Deliveries</a>
+      </th:block>
+      <th:block th:if="${u != null and u.role == 'Office'}">
+        <a th:href="@{/office}" th:classappend="${active == 'office'} ? 'on'">Reviews &amp; Refunds</a>
+      </th:block>
+      <th:block th:if="${u != null and u.role == 'Admin'}">
+        <a th:href="@{/admin/hubs}" th:classappend="${active == 'hubs' or active == 'newhub'} ? 'on'">Hubs</a>
+        <a th:href="@{/admin/catalog}" th:classappend="${active == 'catalog'} ? 'on'">Brands &amp; Menu</a>
+        <a th:href="@{/admin/vouchers}" th:classappend="${active == 'vouchers'} ? 'on'">Vouchers</a>
+        <a th:href="@{/admin/staff}" th:classappend="${active == 'staff'} ? 'on'">Staff</a>
+        <a th:href="@{/admin/archive}" th:classappend="${active == 'archive'} ? 'on'">Archive</a>
+      </th:block>
+      <th:block th:if="${u != null and u.role == 'Manager'}">
+        <a th:href="@{/manager/reports}" th:classappend="${active == 'reports'} ? 'on'">Reports</a>
+      </th:block>
     </nav>
+    <div class="who" th:if="${u == null}">
+      <a class="switch" th:href="@{/login}">Sign in</a>
+      <a class="btn sm" th:href="@{/register}">Sign up</a>
+    </div>
     <div class="who" th:if="${u != null}">
       <span class="avatar" th:text="${u.initials()}">AB</span>
-      <span class="who-name"><b th:text="${u.fullName}">Name</b><span th:text="${u.role == 'Kitchen'} ? 'Kitchen staff' : ${u.role}">Role</span></span>
+      <span class="who-name"><b th:text="${u.fullName}">Name</b><span th:text="${u.role == 'Kitchen'} ? 'Kitchen staff' : (${u.role == 'Office'} ? 'Office support' : ${u.role})">Role</span></span>
       <form class="inline" method="post" th:action="@{/signout}"><button class="switch" type="submit">Sign out</button></form>
     </div>
   </div>
@@ -47,7 +70,7 @@
   <div class="alert warn" role="status" th:if="${warnings != null and !#lists.isEmpty(warnings)}">
     <div><b>Saved, with a warning</b><ul><li th:each="w : ${warnings}" th:text="${w}">w</li></ul></div></div>
   <div class="alert err" role="alert" th:if="${errors != null and !#lists.isEmpty(errors)}">
-    <div><b>That did not go through</b><ul><li th:each="e : ${errors}" th:text="${e}">e</li></ul></div></div>
+    <div><b>Please check the following</b><ul><li th:each="e : ${errors}" th:text="${e}">e</li></ul></div></div>
 </div>
 
 <!-- Order progress: the happy path of the Order state machine; Rejected, Cancelled and Failed stop it. -->
@@ -61,7 +84,7 @@
   </ol>
 </div>
 
-<footer th:fragment="foot" class="appfoot">SaigonBite OFDH, Team G12 (523H0009). Demo data only; card and wallet payments go through a mock gateway.</footer>
+<footer th:fragment="foot" class="appfoot">© 2026 SaigonBite · Cloud Kitchen Delivery across Ho Chi Minh City · Open daily 08:00 – 23:00</footer>
 
 <div th:fragment="confirm-dialog" th:remove="tag">
   <dialog class="confirm" id="confirm-dialog">

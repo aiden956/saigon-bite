@@ -4,10 +4,14 @@ import com.saigonbite.ofdh.controller.PlaceOrderController;
 import com.saigonbite.ofdh.controller.PlaceOrderDtos.*;
 import com.saigonbite.ofdh.dataaccess.DeliveryAddressRepository;
 import com.saigonbite.ofdh.dataaccess.OrderRepository;
+import com.saigonbite.ofdh.dataaccess.VoucherRepository;
 import com.saigonbite.ofdh.domain.BusinessRuleException;
 import com.saigonbite.ofdh.domain.LineRequest;
 import com.saigonbite.ofdh.domain.Order;
 import com.saigonbite.ofdh.domain.PaymentMethod;
+import com.saigonbite.ofdh.domain.RecordStatus;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.*;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,28 +29,55 @@ public class CheckoutView {
     private final PlaceOrderController controller;
     private final DeliveryAddressRepository addresses;
     private final OrderRepository orders;
+    private final VoucherRepository vouchers;
+    private final Clock clock;
 
-    public CheckoutView(PlaceOrderController controller, DeliveryAddressRepository addresses, OrderRepository orders) {
+    public CheckoutView(PlaceOrderController controller, DeliveryAddressRepository addresses, OrderRepository orders,
+                        VoucherRepository vouchers, Clock clock) {
         this.controller = controller;
         this.addresses = addresses;
         this.orders = orders;
+        this.vouchers = vouchers;
+        this.clock = clock;
     }
 
     @GetMapping("/order")
     @Transactional(readOnly = true)
     public String start(@RequestParam(required = false) Long addressId, @RequestParam(required = false) Long hubId,
                         CurrentUser user, Model model) {
-        model.addAttribute("addresses", addresses.findActiveByCustomer(user.accountId()));
-        model.addAttribute("addressId", addressId);
-        if (addressId != null) {
-            model.addAttribute("hubs", controller.listEligibleHubs(addressId)); // showHubs
+        var activeAddresses = addresses.findActiveByCustomer(user.accountId());
+        Long resolvedAddressId = addressId;
+        if (resolvedAddressId == null && !activeAddresses.isEmpty()) {
+            resolvedAddressId = activeAddresses.get(0).getAddressId();
         }
-        if (addressId != null && hubId != null) {
-            HubMenu menu = controller.getHubMenu(hubId); // showMenu
-            model.addAttribute("menu", menu);
-            model.addAttribute("brands", menu.items().stream().map(MenuEntry::brand).distinct().toList());
-            model.addAttribute("hubId", hubId);
+        model.addAttribute("addresses", activeAddresses);
+        model.addAttribute("addressId", resolvedAddressId);
+        if (resolvedAddressId != null) {
+            var eligibleHubs = controller.listEligibleHubs(resolvedAddressId);
+            model.addAttribute("hubs", eligibleHubs); // showHubs
+            Long resolvedHubId = hubId;
+            if (resolvedHubId != null) {
+                Long candidate = resolvedHubId;
+                boolean eligible = eligibleHubs.stream().anyMatch(h -> h.hubId().equals(candidate) && h.selectable());
+                if (!eligible) resolvedHubId = null;
+            }
+            if (resolvedHubId == null) {
+                resolvedHubId = eligibleHubs.stream().filter(HubOption::selectable).map(HubOption::hubId).findFirst().orElse(null);
+            }
+            if (resolvedHubId != null) {
+                HubMenu menu = controller.getHubMenu(resolvedHubId); // showMenu
+                model.addAttribute("menu", menu);
+                model.addAttribute("brands", menu.items().stream().map(MenuEntry::brand).distinct().toList());
+                model.addAttribute("tags", menu.items().stream().map(MenuEntry::tags)
+                        .filter(t -> t != null && !t.isBlank()).distinct().toList());
+                model.addAttribute("hubId", resolvedHubId);
+            }
         }
+        LocalDate today = LocalDate.now(clock);
+        model.addAttribute("vouchers", vouchers.findAll().stream()
+                .filter(v -> v.getStatus() == RecordStatus.Active && !today.isBefore(v.getValidFrom())
+                        && !today.isAfter(v.getValidTo()) && v.getUsedCount() < v.getUsageLimit())
+                .limit(4).toList());
         return "checkout";
     }
 

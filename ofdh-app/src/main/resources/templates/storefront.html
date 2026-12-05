@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Order Saigon food online')}"></head>
+<body>
+<header th:replace="~{fragments :: top('storefront')}"></header>
+<main>
+  <div th:replace="~{fragments :: alerts}"></div>
+  <div class="alert ok" role="status" th:if="${param.signedout}"><div><b>Signed out</b>You have been signed out safely.</div></div>
+
+  <!-- Storefront hero -->
+  <section class="sf-hero">
+    <div class="sf-hero-copy">
+      <span class="sf-eyebrow">Ho Chi Minh City Cloud Kitchens</span>
+      <h1>Fresh Saigon classics, cooked to order at a kitchen hub near you</h1>
+      <p>Combine pho, crispy banh mi, charcoal-grilled broken rice, healthy bowls, traditional desserts, and Vietnamese iced coffee in one delivery.</p>
+      <div class="sf-hero-actions">
+        <a class="btn big" href="#menu-explorer">Browse full menu</a>
+        <a class="btn ghost big" th:if="${currentUser == null}" th:href="@{/register}">Create free account</a>
+        <a class="btn ghost big" th:if="${currentUser != null and currentUser.role() == 'Customer'}"
+           th:href="@{/customer/order(hubId=${selectedHubId})}">Go to checkout</a>
+      </div>
+      <div class="sf-stats">
+        <div><b>6 brands</b><span>28+ freshly prepared dishes</span></div>
+        <div><b>5% off</b><span>automatically at quiet hubs</span></div>
+        <div><b>Under 5 km</b><span>hot delivery across HCMC</span></div>
+      </div>
+    </div>
+    <div class="sf-hero-mosaic" aria-hidden="true">
+      <img th:src="@{/img/dishes/dish-01.jpg}" alt="" loading="eager">
+      <img th:src="@{/img/dishes/dish-04.jpg}" alt="" loading="eager">
+      <img th:src="@{/img/dishes/dish-07.jpg}" alt="" loading="eager">
+      <img th:src="@{/img/dishes/dish-25.jpg}" alt="" loading="eager">
+    </div>
+  </section>
+
+  <!-- Active vouchers strip -->
+  <section class="voucher-strip" th:unless="${#lists.isEmpty(vouchers)}" aria-label="Active promotions">
+    <div class="voucher-strip-head">
+      <h2>Today's offers</h2>
+      <span class="muted">Tap a code to apply it to your cart</span>
+    </div>
+    <div class="voucher-cards">
+      <button type="button" class="voucher-card" th:each="v : ${vouchers}" th:attr="data-apply-voucher=${v.code}">
+        <span class="v-code" th:text="${v.code}">SAVE10</span>
+        <span class="v-desc" th:text="${v.discountType.name() == 'Percent'} ? ${v.discountValue} + '% off orders from ' + ${#numbers.formatInteger(v.minSubtotal, 1, 'COMMA')} + ' ₫' : ${#numbers.formatInteger(v.discountValue, 1, 'COMMA')} + ' ₫ off orders from ' + ${#numbers.formatInteger(v.minSubtotal, 1, 'COMMA')} + ' ₫'">10% off</span>
+        <span class="v-cta">Apply</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Kitchen hub selector -->
+  <section class="panel" style="margin-top:20px">
+    <div class="panel-head">
+      <h2>Choose a kitchen hub</h2>
+      <span class="muted">Live kitchen load &amp; operating hours. Quiet hubs take 5% off automatically.</span>
+    </div>
+    <div class="pick-grid" th:unless="${#lists.isEmpty(hubs)}">
+      <a class="pick" th:each="h : ${hubs}" th:href="@{/(hubId=${h.hubId})} + '#menu-explorer'"
+         th:classappend="${h.hubId == selectedHubId} ? 'on' : (${!h.selectable} ? 'off')">
+        <span class="tick">✓</span>
+        <h3><span th:text="${h.name}">Q1 Hub</span></h3>
+        <p class="addr" th:text="${h.district} + ' · ' + ${h.hours}">District 1 · 07:00 – 22:00</p>
+        <div class="hub-meta">
+          <span class="muted" th:text="${h.addressText}">Address</span>
+          <span class="badge" th:classappend="${h.loadBand}" th:text="${h.loadBand}">Quiet</span>
+        </div>
+        <div class="meter" th:classappend="${h.loadBand}" th:style="'--pct:' + ${h.loadPercent}"><i></i></div>
+        <p class="note" th:classappend="${h.loadBand.name() == 'Quiet'} ? 'perk'"
+           th:text="${!h.selectable} ? 'Currently at full capacity' : (${h.loadBand.name() == 'Quiet'} ? 'Quiet now: 5% off this order' : ${h.loadPercent} + '% of kitchen capacity in use')">note</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- Menu & persistent cart -->
+  <div id="menu-explorer" class="split" style="margin-top:20px" th:if="${menu != null}"
+       th:attr="data-cart-scope='storefront',data-hub-id=${selectedHubId}">
+    <section class="panel" id="menu-form" th:attr="data-hub-id=${selectedHubId}">
+      <div class="panel-head">
+        <h2 th:text="'Menu at ' + ${menu.hubName}">Menu</h2>
+        <span class="muted" th:text="${#lists.size(menu.items)} + ' dishes ready to cook'">28 dishes</span>
+      </div>
+      <div class="menu-tools">
+        <label class="search"><span class="sr-only">Search dishes</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="menu-search" type="search" placeholder="Search pho, banh mi, broken rice, coffee…" autocomplete="off"></label>
+        <div class="chips" role="group" aria-label="Filter by brand">
+          <button type="button" class="chip on" data-brand-filter="all" aria-pressed="true">All brands</button>
+          <button type="button" class="chip" th:each="b : ${brands}"
+                  th:attr="data-brand-filter=${#strings.toLowerCase(#strings.replace(#strings.replace(b, '&', ''), ' ', '-'))}"
+                  aria-pressed="false" th:text="${b}">Brand</button>
+        </div>
+        <div class="chips" role="group" aria-label="Filter by tag" th:unless="${#lists.isEmpty(tags)}">
+          <button type="button" class="chip on" data-tag-filter="all" aria-pressed="true">All tags</button>
+          <button type="button" class="chip" th:each="t : ${tags}" th:attr="data-tag-filter=${#strings.toLowerCase(t)}"
+                  aria-pressed="false" th:text="${t}">Best Seller</button>
+        </div>
+      </div>
+
+      <div class="empty" th:if="${#lists.isEmpty(menu.items)}"><b>No dishes available at this hub right now</b>Try selecting another kitchen hub above.</div>
+
+      <div class="brand-block" th:each="b : ${brands}"
+           th:with="slug=${#strings.toLowerCase(#strings.replace(#strings.replace(b, '&', ''), ' ', '-'))}">
+        <div class="brand-title" th:attr="data-brand=${slug}">
+          <span class="dot" aria-hidden="true"></span>
+          <div><h2 th:text="${b}">Brand</h2></div>
+        </div>
+        <div class="dishes">
+          <article class="dish" th:each="m : ${menu.items}" th:if="${m.brand == b}"
+                   th:attr="data-item-id=${m.itemId},data-brand=${slug},data-tag=${m.tags != null ? #strings.toLowerCase(m.tags) : ''},data-price=${m.price},data-name=${m.nameVi},data-search=${#strings.toLowerCase(m.nameVi + ' ' + m.nameEn + ' ' + m.brand + ' ' + (m.tags ?: '') + ' ' + (m.description ?: ''))}">
+            <div class="dish-art photo">
+              <img th:src="@{${m.imagePath}}" th:alt="${m.nameEn}" loading="lazy">
+              <span class="dish-tag" th:if="${m.tags != null and !m.tags.isBlank()}" th:text="${m.tags}">Best Seller</span>
+              <span class="price-tag" th:text="${#numbers.formatInteger(m.price, 1, 'COMMA')} + ' ₫'">55,000 ₫</span>
+            </div>
+            <div class="dish-body">
+              <h3 lang="vi" th:text="${m.nameVi}">Phở bò tái</h3>
+              <span class="en" th:text="${m.nameEn}">Rare beef pho</span>
+              <p class="desc" th:text="${m.description}">Beef broth</p>
+              <div class="qty">
+                <button type="button" data-step="-1" th:attr="aria-label='One less ' + ${m.nameEn}">−</button>
+                <input type="number" min="0" max="20" inputmode="numeric" th:name="'qty_' + ${m.itemId}" value="0"
+                       th:attr="aria-label='Quantity of ' + ${m.nameEn}">
+                <button type="button" data-step="1" th:attr="aria-label='One more ' + ${m.nameEn}">+</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="empty" id="menu-none" hidden><b>No dish matches</b>Try clearing your search or selecting all brands.</div>
+    </section>
+
+    <aside class="panel cart sticky" aria-label="Your cart">
+      <h2>Your cart <span class="muted" id="cart-count">0 items</span></h2>
+      <ul class="cart-lines" id="cart-lines"></ul>
+      <p class="cart-empty" id="cart-empty">Add dishes with the + buttons. Your cart is saved automatically.</p>
+      <div class="sum-row"><span>Food subtotal</span><b id="cart-subtotal">0 VND</b></div>
+      <div class="sum-row"><span>Delivery &amp; discounts</span><span class="muted">calculated at checkout</span></div>
+      <label class="field" style="margin:14px 0"><span>Voucher code</span>
+        <input type="text" id="cart-voucher" name="voucherCode" placeholder="e.g. SAVE10" autocomplete="off" style="text-transform:uppercase"></label>
+      <th:block th:if="${currentUser == null}">
+        <a class="btn big block" id="sf-checkout-btn"
+           th:href="@{/login(next='/customer/order?hubId=' + ${selectedHubId})}">Sign in to checkout</a>
+        <p class="hint" style="text-align:center">New here? <a th:href="@{/register}">Create an account</a> — your cart stays saved.</p>
+      </th:block>
+      <th:block th:if="${currentUser != null and currentUser.role() == 'Customer'}">
+        <a class="btn big block" id="sf-checkout-btn"
+           th:href="@{/customer/order(hubId=${selectedHubId})}">Proceed to checkout</a>
+        <p class="hint">Pick your saved address and review final discounts on the next screen.</p>
+      </th:block>
+      <th:block th:if="${currentUser != null and currentUser.role() != 'Customer'}">
+        <a class="btn leaf big block"
+           th:href="${currentUser.role() == 'Kitchen'} ? @{/kitchen} : (${currentUser.role() == 'Shipper'} ? @{/shipper} : (${currentUser.role() == 'Office'} ? @{/office} : (${currentUser.role() == 'Admin'} ? @{/admin/hubs} : @{/manager/reports})))">
+          Open <span th:text="${currentUser.role()}">Staff</span> portal
+        </a>
+        <p class="hint">Signed in with a staff account. Use a customer account to place orders.</p>
+      </th:block>
+    </aside>
+
+    <div class="mobile-cart" hidden>
+      <div><b id="m-total">0 VND</b><br><span id="m-count" class="muted" style="color:#b9d3c6">0 items</span></div>
+      <a th:if="${currentUser == null}" class="btn" th:href="@{/login(next='/customer/order?hubId=' + ${selectedHubId})}" style="margin-left:auto">Checkout</a>
+      <a th:if="${currentUser != null and currentUser.role() == 'Customer'}" class="btn" th:href="@{/customer/order(hubId=${selectedHubId})}" style="margin-left:auto">Checkout</a>
+    </div>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

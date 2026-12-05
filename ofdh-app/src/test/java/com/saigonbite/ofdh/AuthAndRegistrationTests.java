@@ -104,10 +104,10 @@ class AuthAndRegistrationTests {
     @DisplayName("T034: a wrong password or an unknown e-mail is refused with one general message")
     void wrongPasswordRefused() throws Exception {
         mvc.perform(formLogin("/signin").userParameter("email").user("manager@saigonbite.test").password("wrong-password1"))
-                .andExpect(unauthenticated()).andExpect(redirectedUrl("/?error"));
+                .andExpect(unauthenticated()).andExpect(redirectedUrl("/login?error"));
         mvc.perform(formLogin("/signin").userParameter("email").user("nobody@saigonbite.test").password(DEMO_PASSWORD))
-                .andExpect(unauthenticated()).andExpect(redirectedUrl("/?error"));
-        mvc.perform(get("/").param("error", "")).andExpect(status().isOk())
+                .andExpect(unauthenticated()).andExpect(redirectedUrl("/login?error"));
+        mvc.perform(get("/login").param("error", "")).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("The e-mail or password is wrong")));
     }
 
@@ -131,7 +131,7 @@ class AuthAndRegistrationTests {
         mvc.perform(get("/customer/order").with(as(2, "Manager", null))).andExpect(status().isForbidden());
         mvc.perform(get("/manager/reports")).andExpect(status().is3xxRedirection())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
-                        .string("Location", org.hamcrest.Matchers.endsWith("/")));
+                        .string("Location", org.hamcrest.Matchers.endsWith("/login")));
         mvc.perform(post("/signin").param("email", "admin@saigonbite.test").param("password", DEMO_PASSWORD))
                 .andExpect(status().isForbidden()); // no CSRF token
         mvc.perform(post("/kitchen/orders/1/accept").with(as(4, "Kitchen", 1L))).andExpect(status().isForbidden());
@@ -154,7 +154,7 @@ class AuthAndRegistrationTests {
                         .param("password", f.getPassword()).param("confirmPassword", f.getConfirmPassword())
                         .param("vietnameseMobile", f.getVietnameseMobile()).param("addressType", "Home")
                         .param("addressLabel", "").param("addressText", f.getAddressText()).param("district", f.getDistrict()))
-                .andExpect(redirectedUrl("/")).andExpect(flash().attribute("registeredEmail", email));
+                .andExpect(redirectedUrl("/login")).andExpect(flash().attribute("registeredEmail", email));
 
         LocalCustomer c = (LocalCustomer) accounts.findByEmailIgnoreCase(email).orElseThrow();
         assertThat(c.getVietnameseMobile()).isEqualTo("0907654321");
@@ -235,7 +235,7 @@ class AuthAndRegistrationTests {
         RegistrationController.Registered r = registration.registerCustomer(local(email));
         jdbc.update("UPDATE user_account SET status = 'Archived' WHERE account_id = ?", r.accountId());
         mvc.perform(formLogin("/signin").userParameter("email").user(email).password("Lan2026pass"))
-                .andExpect(unauthenticated()).andExpect(redirectedUrl("/?error"));
+                .andExpect(unauthenticated()).andExpect(redirectedUrl("/login?error"));
     }
 
     @Test
