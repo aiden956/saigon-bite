@@ -10,15 +10,27 @@
   </div>
   <div class="actions"><a class="btn ghost" th:href="@{/customer/orders}">All orders</a>
     <button class="btn leaf" type="button" onclick="window.print()">Print receipt</button></div></div>
+  <div th:replace="~{fragments :: alerts}"></div>
 
-  <div class="receipt-grid">
+  <div class="receipt-grid" th:attr="data-live-order=${o.open} ? ${o.orderId} : null,data-live-state=${o.state.name()}">
     <div class="stack no-print">
       <section class="panel">
         <div class="panel-head"><h2>Progress</h2>
-          <span class="badge" th:classappend="${o.state}"
-                th:text="${o.state.name() == 'PendingKitchen'} ? 'Waiting for kitchen' : (${o.state.name() == 'PickedUp'} ? 'On the way' : ${o.state})">state</span></div>
+          <div class="actions">
+            <span class="live-pill" th:if="${o.open}">Live updates</span>
+            <span class="badge" th:classappend="${o.state}"
+                  th:text="${o.state.name() == 'PendingKitchen'} ? 'Waiting for kitchen' : (${o.state.name() == 'PickedUp'} ? 'On the way' : ${o.state})">state</span>
+          </div></div>
         <div th:replace="~{fragments :: tracker(${o.state.name()})}"></div>
         <div class="alert err" style="margin:20px 0 0" th:if="${o.rejectReason}"><div><b>The kitchen could not take this order</b><span th:text="${o.rejectReason}">reason</span></div></div>
+        <div class="alert warn" style="margin:20px 0 0" th:if="${o.state.name() == 'Cancelled'}"><div><b>Order cancelled</b>You cancelled this order before the kitchen started preparing it.</div></div>
+        <div class="actions" style="margin-top:18px" th:if="${o.state.name() == 'PendingKitchen'}">
+          <form method="post" th:action="@{/customer/orders/{id}/cancel(id=${o.orderId})}"
+                data-confirm="Cancel this order now? Once the kitchen accepts it, cancellation is no longer possible."
+                data-confirm-title="Cancel order" data-confirm-ok="Yes, cancel order">
+            <button class="btn danger-ghost small" type="submit">Cancel order</button>
+          </form>
+        </div>
       </section>
       <section class="panel">
         <h2>Delivery</h2>
@@ -28,6 +40,37 @@
         </ul>
         <div class="sum-row"><span>Payment</span>
           <b th:text="(${o.payment.method.name() == 'Cash'} ? 'Cash on delivery' : (${o.payment.method.name() == 'Card'} ? 'International card' : 'E-wallet')) + ', ' + ${o.payment.status}">Cash, Due</b></div>
+        <div class="alert ok" style="margin:12px 0 0" th:each="rf : ${refunds}">
+          <div><b>Refund completed</b><span th:text="${#numbers.formatInteger(rf.amount, 1, 'COMMA')} + ' VND returned on ' + ${#temporals.format(rf.completedAt, 'dd MMM yyyy HH:mm')}">refund</span></div>
+        </div>
+      </section>
+
+      <!-- Support & complaints (S3, FR22) -->
+      <section class="panel" th:if="${o.state.name() == 'Delivered' or o.state.name() == 'Failed' or !#lists.isEmpty(complaints)}">
+        <h2>Support &amp; feedback</h2>
+        <div class="stack" style="margin-bottom:14px" th:unless="${#lists.isEmpty(complaints)}">
+          <div class="panel" style="padding:12px 14px;box-shadow:none;background:var(--surface-2)" th:each="c : ${complaints}">
+            <div class="panel-head" style="margin-bottom:4px">
+              <b th:text="${c.complaintType}">WrongOrder</b>
+              <span class="badge" th:classappend="${c.status}" th:text="${c.status}">Open</span>
+            </div>
+            <p style="margin:0;font-size:13px" th:text="${c.description}">desc</p>
+            <p class="muted" style="margin:6px 0 0" th:if="${c.decisionReason != null}" th:text="'Office response: ' + ${c.decisionReason}">reason</p>
+          </div>
+        </div>
+        <details th:if="${o.state.name() == 'Delivered' or o.state.name() == 'Failed'}">
+          <summary class="btn ghost small" style="list-style:none;display:inline-flex">Report an issue with this order</summary>
+          <form method="post" th:action="@{/customer/orders/{id}/complaints(id=${o.orderId})}" class="stack" style="margin-top:14px">
+            <label class="field"><span>What went wrong?</span>
+              <select name="complaintType" required>
+                <option th:each="t : ${complaintTypes}" th:value="${t}"
+                        th:text="${t.name() == 'WrongOrder'} ? 'Wrong or missing item' : (${t.name() == 'LateOrder'} ? 'Order arrived very late' : 'Delivery failure')">Issue</option>
+              </select></label>
+            <label class="field"><span>Details</span>
+              <textarea name="description" rows="3" maxlength="300" required placeholder="Tell our Office Support team what happened so we can review and assist."></textarea></label>
+            <div><button class="btn small" type="submit">Submit report</button></div>
+          </form>
+        </details>
       </section>
     </div>
 

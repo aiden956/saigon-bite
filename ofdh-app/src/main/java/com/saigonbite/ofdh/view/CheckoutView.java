@@ -1,14 +1,17 @@
 package com.saigonbite.ofdh.view;
 
+import com.saigonbite.ofdh.controller.OrderSupportController;
 import com.saigonbite.ofdh.controller.PlaceOrderController;
 import com.saigonbite.ofdh.controller.PlaceOrderDtos.*;
 import com.saigonbite.ofdh.dataaccess.DeliveryAddressRepository;
 import com.saigonbite.ofdh.dataaccess.OrderRepository;
 import com.saigonbite.ofdh.dataaccess.VoucherRepository;
 import com.saigonbite.ofdh.domain.BusinessRuleException;
+import com.saigonbite.ofdh.domain.ComplaintType;
 import com.saigonbite.ofdh.domain.LineRequest;
 import com.saigonbite.ofdh.domain.Order;
 import com.saigonbite.ofdh.domain.PaymentMethod;
+import com.saigonbite.ofdh.domain.PaymentStatus;
 import com.saigonbite.ofdh.domain.RecordStatus;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -17,24 +20,28 @@ import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Boundary for UC1 (checkout pages). Each page step sends one SSD message to PlaceOrderController:
- * address -> listEligibleHubs, hub -> getHubMenu, "See price" -> priceOrder, "Confirm order" -> confirmOrder.
- * Author: 523H0009 (Le Duy Hai Dang).
+ * Boundary for UC1 (checkout pages) and S3 customer order actions (cancel & complaints). Each checkout step sends one
+ * SSD message to PlaceOrderController: address -> listEligibleHubs, hub -> getHubMenu, "See price" -> priceOrder,
+ * "Confirm order" -> confirmOrder. Author: 523H0009 (Le Duy Hai Dang).
  */
 @Controller
 @RequestMapping("/customer")
 public class CheckoutView {
     private final PlaceOrderController controller;
+    private final OrderSupportController support;
     private final DeliveryAddressRepository addresses;
     private final OrderRepository orders;
     private final VoucherRepository vouchers;
     private final Clock clock;
 
-    public CheckoutView(PlaceOrderController controller, DeliveryAddressRepository addresses, OrderRepository orders,
+    public CheckoutView(PlaceOrderController controller, OrderSupportController support,
+                        DeliveryAddressRepository addresses, OrderRepository orders,
                         VoucherRepository vouchers, Clock clock) {
         this.controller = controller;
+        this.support = support;
         this.addresses = addresses;
         this.orders = orders;
         this.vouchers = vouchers;
@@ -131,7 +138,37 @@ public class CheckoutView {
         o.getPayment().getStatus();
         o.getHub().getName();
         model.addAttribute("o", o);
+        model.addAttribute("complaints", support.complaintsForOrder(orderId));
+        model.addAttribute("refunds", support.refundsForOrder(orderId));
+        model.addAttribute("complaintTypes", List.of(ComplaintType.WrongOrder, ComplaintType.LateOrder, ComplaintType.DeliveryFailure));
         return "receipt";
+    }
+
+    @PostMapping("/orders/{orderId}/cancel")
+    public String cancelOrder(@PathVariable Long orderId, CurrentUser user, RedirectAttributes ra) {
+        try {
+            Order cancelled = support.cancelOrder(orderId, user.accountId());
+            if (cancelled.getPayment().getStatus() == PaymentStatus.RefundPending) {
+                ra.addFlashAttribute("message", "Order #" + orderId + " cancelled. Your online payment is queued for a full refund.");
+            } else {
+                ra.addFlashAttribute("message", "Order #" + orderId + " has been cancelled.");
+            }
+        } catch (BusinessRuleException e) {
+            ra.addFlashAttribute("errors", e.getReasons());
+        }
+        return "redirect:/customer/orders/" + orderId;
+    }
+
+    @PostMapping("/orders/{orderId}/complaints")
+    public String submitComplaint(@PathVariable Long orderId, @RequestParam ComplaintType complaintType,
+                                  @RequestParam String description, CurrentUser user, RedirectAttributes ra) {
+        try {
+            support.submitComplaint(orderId, user.accountId(), complaintType, description);
+            ra.addFlashAttribute("message", "Your report was sent to our Office Support team for review.");
+        } catch (BusinessRuleException e) {
+            ra.addFlashAttribute("errors", e.getReasons());
+        }
+        return "redirect:/customer/orders/" + orderId;
     }
 
     /** Display rows for the order summary next to the price: the menu entry of each line with its quantity. */

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Office Support & Refunds')}"></head>
+<body>
+<header th:replace="~{fragments :: top('office')}"></header>
+<main>
+  <div class="page-head">
+    <div>
+      <h1>Office support &amp; refund queue</h1>
+      <p class="lede">Review customer complaints, approve online refunds, and reconcile cash-on-delivery discrepancies.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments :: alerts}"></div>
+
+  <div class="stats">
+    <div class="stat" th:classappend="${openCount > 0} ? 'alert-stat'">
+      <span>Open reviews</span><b th:text="${openCount}">0</b><small>Awaiting decision</small>
+    </div>
+    <div class="stat">
+      <span>Pending online refunds</span><b th:text="${#lists.size(pendingRefunds)}">0</b><small>Cancelled or rejected orders</small>
+    </div>
+    <div class="stat">
+      <span>COD discrepancies</span><b th:text="${discrepancyCount}">0</b><small>Cash short or over</small>
+    </div>
+    <div class="stat">
+      <span>Resolved cases</span><b th:text="${resolvedCount}">0</b><small>Approved or declined</small>
+    </div>
+  </div>
+
+  <!-- Pending online refunds from customer cancellations / kitchen rejections -->
+  <section class="panel" th:unless="${#lists.isEmpty(pendingRefunds)}">
+    <div class="panel-head">
+      <h2>Pending online refunds</h2>
+      <span class="muted">Orders paid online that were cancelled or rejected before preparation</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Order</th><th>Customer</th><th>Hub</th><th>Reason</th><th class="num">Amount</th><th class="right">Action</th></tr></thead>
+        <tbody>
+          <tr th:each="r : ${pendingRefunds}">
+            <td><b th:text="'#' + ${r.orderId}">#1</b> <span class="badge" th:classappend="${r.orderState}" th:text="${r.orderState}">Cancelled</span></td>
+            <td th:text="${r.customerName}">Customer</td>
+            <td th:text="${r.hubName}">Q1 Hub</td>
+            <td class="muted" th:text="${r.reason}">Reason</td>
+            <td class="num"><b th:text="${#numbers.formatInteger(r.orderTotal, 1, 'COMMA')} + ' ₫'">55,000 ₫</b></td>
+            <td class="right">
+              <form method="post" th:action="@{/office/refunds/{id}(id=${r.orderId})}" style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
+                <input type="text" name="reason" required placeholder="Refund note" style="max-width:190px;padding:7px 10px;font-size:13px" value="Full refund issued for closed order">
+                <button class="btn herb small" type="submit">Issue refund</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Complaints & Reviews -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Complaints &amp; operational reviews</h2>
+      <div class="chips">
+        <a class="chip" th:classappend="${filter == 'Open'} ? 'on'" th:href="@{/office(filter='Open')}">Open</a>
+        <a class="chip" th:classappend="${filter == 'Approved'} ? 'on'" th:href="@{/office(filter='Approved')}">Approved</a>
+        <a class="chip" th:classappend="${filter == 'Declined'} ? 'on'" th:href="@{/office(filter='Declined')}">Declined</a>
+        <a class="chip" th:classappend="${filter == 'All'} ? 'on'" th:href="@{/office(filter='All')}">All</a>
+      </div>
+    </div>
+
+    <div class="empty" th:if="${#lists.isEmpty(complaints)}">
+      <b>No cases in this view</b>Everything in this filter has been handled.
+    </div>
+
+    <div class="stack" th:unless="${#lists.isEmpty(complaints)}">
+      <article class="panel" style="padding:18px 20px;box-shadow:none" th:each="c : ${complaints}">
+        <div class="panel-head" style="margin-bottom:8px">
+          <div>
+            <b th:text="'Case #' + ${c.complaintId} + ' · Order #' + ${c.orderId}">Case #1</b>
+            <span class="badge" style="margin-left:6px" th:classappend="${c.status}" th:text="${c.status}">Open</span>
+            <span class="badge plain" style="margin-left:4px" th:text="${c.type}">WrongOrder</span>
+            <span class="badge plain" style="margin-left:4px" th:text="'Raised by ' + ${c.raisedBy}">Customer</span>
+          </div>
+          <span class="muted" th:text="${#temporals.format(c.createdAt, 'dd MMM yyyy HH:mm')}">date</span>
+        </div>
+
+        <p style="margin:0 0 12px" th:text="${c.description}">Description</p>
+
+        <div class="kv" style="margin:12px 0">
+          <div><span>Customer &amp; Hub</span><b style="font-size:14px" th:text="${c.customerName} + ' · ' + ${c.hubName}">Name · Hub</b></div>
+          <div><span>Order total</span><b th:text="${#numbers.formatInteger(c.orderTotal, 1, 'COMMA')} + ' VND'">0 VND</b></div>
+          <div><span>Payment</span><b style="font-size:14px" th:text="${c.paymentMethod} + ' (' + ${c.paymentStatus} + ')'">Cash (Due)</b></div>
+        </div>
+        <p class="muted" style="margin:0 0 12px" th:if="${c.discrepancyNote != null}" th:text="'COD note: ' + ${c.discrepancyNote}">note</p>
+
+        <!-- Decided summary -->
+        <div class="alert ok" style="margin:10px 0 0" th:if="${c.status.name() == 'Approved'}">
+          <div><b>Approved</b><span th:text="${c.decisionReason}">reason</span></div>
+        </div>
+        <div class="alert warn" style="margin:10px 0 0" th:if="${c.status.name() == 'Declined'}">
+          <div><b>Declined</b><span th:text="${c.decisionReason}">reason</span></div>
+        </div>
+
+        <!-- Decision actions when Open -->
+        <div class="form-grid" style="margin-top:14px" th:if="${c.status.name() == 'Open'}">
+          <form method="post" th:action="@{/office/complaints/{id}/approve(id=${c.complaintId})}" class="panel" style="padding:14px;box-shadow:none;background:var(--surface-2)">
+            <h3 th:text="${c.isCodDiscrepancy()} ? 'Reconcile &amp; settle COD discrepancy' : (${c.canRefundOnline()} ? 'Approve &amp; issue refund' : 'Approve complaint')">Approve</h3>
+            <div class="stack" style="gap:10px;margin-top:8px">
+              <label class="field" th:if="${c.canRefundOnline()}"><span>Refund amount (VND)</span>
+                <input type="number" name="refundAmount" min="0" th:max="${c.orderTotal}" th:value="${c.orderTotal}" required>
+                <small>Enter 0 to approve without an online refund, or up to the full order total.</small></label>
+              <label class="field"><span>Recorded resolution reason</span>
+                <input type="text" name="reason" maxlength="250" required
+                       th:placeholder="${c.isCodDiscrepancy()} ? 'e.g. Shipper remitted shortfall at shift close' : 'e.g. Verified missing item, refund approved'"></label>
+              <button class="btn herb small" type="submit"
+                      th:text="${c.isCodDiscrepancy()} ? 'Settle discrepancy' : (${c.canRefundOnline()} ? 'Approve &amp; refund' : 'Approve case')">Approve</button>
+            </div>
+          </form>
+
+          <form method="post" th:action="@{/office/complaints/{id}/decline(id=${c.complaintId})}" class="panel" style="padding:14px;box-shadow:none;background:var(--surface-2)">
+            <h3>Decline case</h3>
+            <div class="stack" style="gap:10px;margin-top:8px">
+              <label class="field"><span>Recorded reason for declining</span>
+                <input type="text" name="reason" maxlength="250" required placeholder="e.g. Order delivered complete and on time"></label>
+              <button class="btn danger-ghost small" type="submit">Decline complaint</button>
+            </div>
+          </form>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

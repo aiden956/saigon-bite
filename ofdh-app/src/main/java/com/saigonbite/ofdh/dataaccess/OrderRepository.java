@@ -45,4 +45,20 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @Query("select o from Order o join fetch o.hub where o.customer.accountId = :customerId order by o.placedAt desc")
     List<Order> findByCustomer(@Param("customerId") Long customerId);
+
+    /** S3: online orders awaiting refund processing by office staff. */
+    @Query("select o from Order o join fetch o.customer join fetch o.hub join fetch o.payment p "
+            + "where p.status = com.saigonbite.ofdh.domain.PaymentStatus.RefundPending order by o.closedAt desc")
+    List<Order> findRefundPendingOrders();
+
+    /** S4 (FR24): closed orders older than the retention cutoff not yet archived. */
+    @Query("select o from Order o where o.archivedAt is null and o.closedAt is not null and o.closedAt < :cutoff "
+            + "and o.state in (com.saigonbite.ofdh.domain.OrderState.Rejected, com.saigonbite.ofdh.domain.OrderState.Cancelled, "
+            + "com.saigonbite.ofdh.domain.OrderState.Delivered, com.saigonbite.ofdh.domain.OrderState.Failed) order by o.closedAt")
+    List<Order> findEligibleForArchive(@Param("cutoff") java.time.LocalDateTime cutoff);
+
+    long countByArchivedAtIsNotNull();
+
+    @Query("select o from Order o join fetch o.hub join fetch o.customer where o.archivedAt is not null order by o.archivedAt desc")
+    List<Order> findArchivedOrders();
 }
