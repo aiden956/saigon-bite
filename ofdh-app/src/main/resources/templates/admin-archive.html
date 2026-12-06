@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Order Archiving')}"></head>
+<body>
+<header th:replace="~{fragments :: top('archive')}"></header>
+<main>
+  <div class="page-head">
+    <div>
+      <h1>Closed order archiving</h1>
+      <p class="lede">Closed orders older than 90 days are archived nightly at 02:00 (Asia/Ho_Chi_Minh). Archived records remain intact for Manager historical reports.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments :: alerts}"></div>
+
+  <div class="stats">
+    <div class="stat">
+      <span>Retention window</span><b th:text="${summary.retentionDays} + ' days'">90 days</b><small>Automatic nightly schedule</small>
+    </div>
+    <div class="stat" th:classappend="${summary.eligibleCount > 0} ? 'alert-stat'">
+      <span>Eligible right now</span><b th:text="${summary.eligibleCount}">0</b><small>Closed orders past cutoff</small>
+    </div>
+    <div class="stat">
+      <span>Archived orders</span><b th:text="${summary.archivedCount}">0</b><small>Preserved for UC4 reports</small>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Run archiving now</h2>
+      <span class="muted">Only closed orders (Delivered, Failed, Cancelled, Rejected) older than the cutoff are archived.</span>
+    </div>
+    <form method="post" th:action="@{/admin/archive/run}" class="actions">
+      <input type="hidden" name="days" th:value="${summary.retentionDays}">
+      <button class="btn leaf" type="submit" th:text="'Archive closed orders older than ' + ${summary.retentionDays} + ' days'">Archive now</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Recently archived orders</h2>
+      <span class="muted" th:text="${#lists.size(summary.recentArchived)} + ' shown'">0 shown</span>
+    </div>
+    <div class="empty" th:if="${#lists.isEmpty(summary.recentArchived)}">
+      <b>No archived orders yet</b>Closed orders automatically move here once they pass the 90-day retention window.
+    </div>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(summary.recentArchived)}">
+      <table>
+        <thead><tr><th>Order</th><th>Customer</th><th>Hub</th><th>Final state</th><th class="num">Total</th><th>Closed</th><th>Archived</th></tr></thead>
+        <tbody>
+          <tr th:each="r : ${summary.recentArchived}">
+            <td><b th:text="'#' + ${r.orderId}">#1</b></td>
+            <td th:text="${r.customerName}">Customer</td>
+            <td th:text="${r.hubName}">Q1 Hub</td>
+            <td><span class="badge" th:classappend="${r.state}" th:text="${r.state}">Delivered</span></td>
+            <td class="num" th:text="${#numbers.formatInteger(r.totalDue, 1, 'COMMA')} + ' ₫'">0 ₫</td>
+            <td class="muted" th:text="${#temporals.format(r.closedAt, 'dd MMM yyyy HH:mm')}">closed</td>
+            <td class="muted" th:text="${#temporals.format(r.archivedAt, 'dd MMM yyyy HH:mm')}">archived</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>
