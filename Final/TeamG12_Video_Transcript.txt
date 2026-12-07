@@ -1,0 +1,239 @@
+SAIGONBITE ONLINE FOOD DELIVERY HUB PLATFORM (OFDH)
+FINAL PROJECT VIDEO TRANSCRIPT (~14 MINUTES 40 SECONDS)
+Team G12 | Student: Le Duy Hai Dang (523H0009) | Best Use Case: UC1 - Place an Order
+Release: v1.0.0-final | Course: Requirements Analysis and Design (RAD), Sem01_2627
+
+================================================================================
+[00:00 - 01:15] INTRODUCTION & THREE-SPRINT PROJECT OVERVIEW (Slides 1 - 3)
+================================================================================
+Hello everyone, and hello Mr. Trung. My name is Le Duy Hai Dang, student ID 523H0009,
+representing Team G12, an approved one-member team. Today I will present our final project:
+the SaigonBite Online Food Delivery Hub Platform, or OFDH.
+
+SaigonBite runs multi-brand cloud kitchens across Ho Chi Minh City. Previously, orders arrived
+through phone calls, Zalo messages, and third-party apps and were written on paper tickets.
+Kitchen load was invisible across hubs, out-of-stock dishes stayed on sale, foreign tourists
+could not register or pay with international cards, and cash-on-delivery reconciliation was
+done manually at the end of each shift.
+
+Over three Agile sprints—six iterations from 3 November to 7 December 2026—I analyzed,
+designed, built, and verified a single role-secured Spring Boot web application covering four
+main use cases—UC1 Place an order, UC2 Deliver an order, UC3 Manage hubs and kitchen capacity,
+and UC4 Produce management reports—along with all four support flows S1 through S4.
+
+As shown on Slide 2 and Slide 3, all 16 user stories totaling 55 story points are complete.
+Sprint 1 delivered the business requirements, analysis, and three-layer design models.
+Sprint 2 delivered the core working system and 29 automated tests passing on both H2 and
+PostgreSQL 16 under tag v0.3.0-sprint2. Finally, Sprint 3 burned down 37 estimated hours to
+zero across 1 to 7 December, delivering a production-ready storefront with 28 dishes across
+6 brands, Spring Security BCrypt authentication, full S2, S3, and S4 portals, live status
+polling, and 46 passing automated tests under tag v1.0.0-final.
+
+For this final presentation, my Best Use Case is UC1: Place an Order. I will walk through
+all five required dimensions: Analysis Model, Design Model, User Interface, Test Cases, and
+the live Programming Model.
+
+================================================================================
+[01:15 - 04:00] 1. ANALYSIS MODEL FOR UC1: PLACE AN ORDER (Slide 4)
+================================================================================
+Let us start with the Analysis Model on Slide 4.
+
+UC1 captures the core revenue flow of SaigonBite: a local or tourist customer selects a
+delivery address, chooses an active kitchen hub within 5 kilometers, adds dishes from one
+or more virtual brands cooked at that hub, reviews the full quoted price including delivery
+fee and single best discount, chooses a payment method allowed for their customer type, and
+confirms the order.
+
+First, looking at the System Sequence Diagram on the left, the interaction between the
+Customer actor and the System is cleanly decomposed into four synchronous system messages:
+1. listEligibleHubs(addressId) returns active hubs within 5 kilometers, ordered by distance,
+   together with each hub's live load band—Quiet, Normal, or Busy.
+2. getHubMenu(hubId) returns only currently available dishes belonging to active brands
+   assigned to that hub, enforcing Functional Requirement FR1.
+3. priceOrder(orderDraft) validates every rule and returns a full breakdown: food subtotal,
+   distance-based delivery fee (15,000 VND for the first 2 km plus 5,000 VND per additional km),
+   and the single best discount—either a valid voucher or the 5 percent Quiet-Hub incentive
+   capped at 20,000 VND, never stacked (FR5, Assumption A-04). If the hub is Busy at 100
+   percent capacity, the system blocks submission and returns quieter alternative hubs (FR4).
+4. confirmOrder(command) locks the hub and voucher, verifies the quoted total has not drifted,
+   captures online payment when applicable, and stores the order.
+
+Now look at how the UC1 pre-conditions and post-conditions tie directly to the Order State
+Machine on the top right and the Domain Model:
+- Pre-condition: the customer is authenticated, has at least one active saved DeliveryAddress,
+  and selects an Active, non-Busy Hub within 5 kilometers.
+- Post-condition PC1: exactly one Order is created in state PendingKitchen—protected by a
+  unique idempotency key so double clicks never create duplicate orders (NFR5). This directly
+  triggers the initial transition into PendingKitchen on the Order State Machine, from which
+  kitchen staff later move it to Accepted, Preparing, Ready, and shippers move it to PickedUp
+  and Delivered or Failed, or the customer can cancel it while still PendingKitchen.
+- Post-condition PC2: each OrderLine stores immutable snapshots of dish name and unit price,
+  and the Order stores a delivery address snapshot, so later admin edits never alter past
+  receipts.
+- Post-condition PC3 and PC4: the single best discount is recorded, and one Payment is created
+  as Cash Due for COD or Online Paid for Wallet or Card—without ever persisting card numbers
+  (NFR4).
+- Post-condition PC5 and PC6: if a voucher was used, its used_count increments by one, and
+  the order appears immediately in that hub's S1 kitchen queue.
+
+================================================================================
+[04:00 - 06:45] 2. DESIGN MODEL FOR UC1 (Slide 5)
+================================================================================
+Moving to Slide 5, let us see how the Analysis Model transforms into our four-layer Design
+Model: View, Controller, Domain, and Data Access.
+
+On the top right is the Final Design Class Diagram for UC1, and on the left is the detailed
+Sequence Diagram for confirmOrder with data-access interactions.
+
+Following the CRC responsibilities shown at the bottom right, each layer has a strict single
+responsibility:
+- The View layer—StorefrontView and CheckoutView—only handles HTTP routing, CSRF validation,
+  and Thymeleaf rendering. It contains zero pricing or concurrency logic.
+- The Controller layer—PlaceOrderController—acts as the use case controller. Its priceOrder
+  method delegates pricing math to the pure domain service PricingPolicy. Its confirmOrder
+  method executes inside an explicit database transaction.
+- Inside confirmOrder, look at the sequence diagram on the left:
+  Step 1: PlaceOrderController acquires a pessimistic write lock on the Hub row via
+  HubRepository.findByIdForUpdate(hubId), serializing concurrent orders at the same hub.
+  Step 2: It checks OrderRepository.findByIdempotencyKey(key). If an order already exists for
+  that key, it immediately returns AlreadyPlaced with the original order ID.
+  Step 3: It recalculates active kitchen load (Accepted plus Preparing orders) and verifies
+  the hub still accepts new orders and that every dish is still available.
+  Step 4: If a voucher code is supplied, it locks the Voucher row with findByCodeForUpdate
+  so two simultaneous customers cannot claim the last remaining use.
+  Step 5: It recomputes the exact price with PricingPolicy and compares it against shownTotal;
+  if an admin changed a price mid-checkout, it aborts with PriceChanged and charges nothing.
+  Step 6: For Wallet or Card payments, it calls the PaymentGateway adapter—passing the token
+  through without storing it (NFR4). If declined, the transaction rolls back with zero records
+  saved. If approved, Order.place() constructs the Order, OrderLine snapshots, and Payment
+  (CashPayment or OnlinePayment), saves them atomically, and commits.
+
+Every class, association, and method signature traces one-to-one back to the Domain Model and
+the UC1 System Sequence Diagram.
+
+================================================================================
+[06:45 - 08:45] 3. USER INTERFACE DESIGN: SKETCH TO WORKING STOREFRONT (Slide 6)
+================================================================================
+Now look at Slide 6, which shows how the UC1 UI evolved from early sketches and wireframes
+into the working SaigonBite web storefront, and how each SSD message maps directly to the UI.
+
+On the left, our low-fidelity sketch and wireframe laid out a clear five-step flow: Address,
+Hub, Cart, Payment, and Confirmation. In Sprint 3, we elevated this into a real public food
+ordering storefront at the root URL, featuring 28 dishes across 6 Saigon brands with local
+food photography, live search, brand and dietary tag filters, clickable voucher cards, and a
+persistent localStorage cart.
+
+Here is the exact SSD-to-UI transfer:
+1. listEligibleHubs(addressId) transfers to the Saved Address picker and Hub Load Cards. Each
+   hub displays its distance in kilometers, a visual capacity progress bar, and a color-coded
+   badge—Quiet hubs highlight the automatic 5 percent discount, while Busy hubs are disabled
+   and cannot be clicked.
+2. getHubMenu(hubId) transfers to the dish grid grouped by brand. Out-of-stock dishes toggled
+   off by kitchen staff disappear automatically from that hub's menu. Quantity steppers update
+   the sticky cart sidebar and mobile bottom bar in real time, and localStorage carries the
+   cart seamlessly across sign-in or registration into checkout.
+3. priceOrder(orderDraft) transfers to the "See full price" button, which renders the quote
+   page showing the itemized subtotal, distance-based delivery fee, the single winning
+   discount, and the final total before any charge occurs.
+4. confirmOrder(command) transfers to the Payment Method cards—showing Cash and Vietnamese
+   E-Wallet (MoMo, ZaloPay, VNPay) for local customers, or Cash and International Card for
+   tourists—with a hidden UUID idempotency key and a confirmation screen featuring a live
+   six-stage order tracker and printable thermal-style receipt.
+
+================================================================================
+[08:45 - 10:30] 4. TEST CASES DERIVED FROM POST-CONDITIONS & RESULTS (Slide 7)
+================================================================================
+On Slide 7, every UC1 post-condition and exception directly drives an automated JUnit 5 and
+MockMvc test case:
+
+- T-01 (derived from PC1–PC4): submits a valid COD order for 2 bowls of Pho bo tai at 1.5 km.
+  Asserts the total is 135,000 VND, one Order is saved in PendingKitchen, and Payment is
+  Cash Due for 135,000 VND. Result: PASS.
+- T-02a and T-02b (derived from PC1 and NFR5): submits the same idempotency key twice for both
+  COD and Online payment. Asserts the second call returns AlreadyPlaced with the same order ID
+  and the payment gateway charges exactly once. Result: PASS.
+- T-03 (derived from PC2): updates the dish's price right after order creation and asserts the
+  order line keeps its original 55,000 VND snapshot. Result: PASS.
+- T-04 (derived from Exception 4 and NFR4): passes a card number ending in 0002 to simulate a
+  decline. Asserts Outcome is PaymentFailed and zero order or payment rows are persisted. PASS.
+- T-05 (derived from FR4): fills a hub to 100 percent capacity and attempts to order. Asserts
+  the hub is blocked and a quieter nearby hub is suggested as an alternative. Result: PASS.
+- T-06 (derived from PC3 and PC5): applies voucher SAVE10 at a Quiet hub. Asserts only the
+  larger discount (11,000 VND voucher, not stacked with 5 percent) applies and used_count
+  increments under lock. Result: PASS.
+
+Beyond UC1, the full Maven test suite—which I will now show running—executes 46 automated
+tests covering UC1–UC4, cross-use-case integration IT-01, Spring Security BCrypt and CSRF in
+AuthAndRegistrationTests, and Storefront, S2 CRUD, S3 Office Refunds, S4 90-day Archiving,
+and Live Polling APIs in Sprint3RealAppTests. All 46 out of 46 tests pass with zero errors.
+
+================================================================================
+[10:30 - 14:00] 5. PROGRAMMING MODEL & LIVE SYSTEM DEMONSTRATION (Slide 8 + Browser)
+================================================================================
+Let us now connect the Design Model to the Programming Model on Slide 8 and run the live
+system.
+
+On the left of Slide 8, our Java 21 / Spring Boot 4.1.2 packages mirror the four architectural
+layers: com.saigonbite.ofdh.view, controller, domain, and dataaccess. Below it is the
+relational ERD mapped in db/02_create_tables.sql:
+- Customer and Staff hierarchies map to user_account via single-table inheritance with a
+  discriminator and BCrypt password_hash.
+- Payment maps CashPayment and OnlinePayment to the payment table using single-table
+  inheritance; no card number column exists anywhere in the schema (NFR4).
+- orders carries a UNIQUE index on idempotency_key and immutable snapshot columns.
+- By default the application runs on a persistent file-backed H2 database initialized once via
+  DatabaseBootstrapper on a standalone connection so data persists across restarts; switching
+  to the postgres profile runs the exact same codebase against PostgreSQL 16.
+
+Now let us switch to the live web application running at http://localhost:8080.
+
+[LIVE DEMO - STOREFRONT & UC1 CHECKOUT]
+Here is the public storefront at /. Without even signing in, a visitor sees today's active
+vouchers, live kitchen hub capacity bars, and all 28 dishes across 6 brands with real food
+photography. I can filter by brand—for example Pho Pho or Saigon Coffee & Tea—or by tag such
+as Best Seller. Let me add 2 bowls of Pho bo tai and 1 Ca phe sua da to the cart and click
+SAVE10 to apply the voucher. Notice the cart updates immediately and persists in localStorage.
+
+Clicking "Sign in to checkout" takes us to /login—clean Spring Security form authentication
+with no demo account shortcuts. I sign in as our local customer, Nguyen Minh Anh
+(minhanh@example.test), and land directly on /customer/order with our cart already restored.
+I pick the Home address in District 1 and Q1 Hub, click "See full price", and verify the
+exact breakdown: food subtotal, 15,000 VND delivery fee for 1.5 km, and the SAVE10 voucher
+discount applied as the single best discount. I select Vietnamese E-Wallet (MoMo), enter a
+wallet number, and click "Confirm order". Instantly the order is placed in PendingKitchen
+with a live tracker and printable receipt.
+
+[LIVE DEMO - S1 KITCHEN, UC2 SHIPPER, S3 OFFICE & UC4 MANAGER]
+Switching to Kitchen Staff (kitchen.q1@saigonbite.test) at /kitchen: our new order appears
+automatically in the live Kitchen Display queue. Kitchen clicks Accept—occupying a capacity
+slot—then Start cooking, then Mark ready.
+
+Switching to Shipper (shipper.a@saigonbite.test) at /shipper: the ready order appears in the
+live feed. The shipper claims it under row lock, confirms pickup, and marks it Delivered.
+
+Now let us also glance at the Sprint 3 portals: as Customer on the delivered order receipt,
+I can submit a complaint if an item was missing; as Office Staff (office@saigonbite.test) at
+/office, I can approve the refund—triggering PaymentGateway.refund and recording a Completed
+Refund—or settle a COD discrepancy. As Admin (admin@saigonbite.test), I can manage hubs
+(UC3), brands and dishes (/admin/catalog), vouchers (/admin/vouchers), staff accounts
+(/admin/staff), and 90-day closed order archiving (/admin/archive). Finally, as Manager
+(manager@saigonbite.test) at /manager/reports, the Sales, Hub Workload, and Delivery
+Performance reports reflect our new order and completed refunds immediately, and export
+cleanly to CSV.
+
+================================================================================
+[14:00 - 14:40] CONCLUSIONS, LIMITATIONS & CLOSING (Slide 9)
+================================================================================
+To conclude on Slide 9: across three sprints, Team G12 delivered all 16 user stories (55
+story points) across UC1–UC4 and S1–S4 with full traceability from requirements and PlantUML
+models to working Spring Boot code and 46 passing automated tests under release v1.0.0-final.
+
+We also acknowledge our honest limitations: online payment capture/refund and road distances
+currently use simulated adapters (MockPaymentGateway and FixtureDistanceProvider), live
+updates use 5-second JSON polling on a single node, and solo development relied on structured
+self-review. For future production rollout, we recommend integrating live VNPay/MoMo/Stripe
+webhooks, a real maps distance API, WebSocket push updates, and GitHub Actions CI.
+
+Thank you very much for watching. All source code, PlantUML models, complete report, Final
+Workbook, and test suites are available in the submission package and on GitHub under tag
+v1.0.0-final.
