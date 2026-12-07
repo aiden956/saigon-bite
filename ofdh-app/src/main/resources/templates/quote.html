@@ -47,9 +47,25 @@
               <span th:text="${m.name() == 'Cash'} ? 'Pay the shipper when the food arrives.' : (${m.name() == 'Card'} ? 'Visa or Mastercard, charged now.' : 'Charged now from your e-wallet.')">desc</span></span>
           </label>
         </div>
-        <label class="field token-field" style="margin-top:16px"><span data-token-label>Card or e-wallet number</span>
-          <input type="text" name="token" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242">
-          <small>Used once for this payment and never stored. In this demo a number ending in 0002 is declined.</small></label>
+        <div class="token-field" style="margin-top:16px">
+          <div data-pay-extra="Wallet" style="margin-bottom:12px" hidden>
+            <span style="display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:6px">Choose wallet provider</span>
+            <div class="chips" role="group" aria-label="Wallet provider">
+              <button type="button" class="chip on" data-wallet-chip="MoMo">MoMo</button>
+              <button type="button" class="chip" data-wallet-chip="ZaloPay">ZaloPay</button>
+              <button type="button" class="chip" data-wallet-chip="VNPay">VNPay</button>
+            </div>
+          </div>
+          <label class="field"><span data-token-label>Card or e-wallet number</span>
+            <input type="text" name="token" id="pay-token" inputmode="numeric" autocomplete="off" placeholder="0901 234 567 or 4242 4242 4242 4242">
+            <small>Passed directly to our payment processor and never stored by SaigonBite.</small></label>
+          <div class="form-grid" data-pay-extra="Card" style="margin-top:12px" hidden>
+            <label class="field"><span>Expiry (MM/YY)</span>
+              <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="08/29"></label>
+            <label class="field"><span>Security code (CVV)</span>
+              <input type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="•••"></label>
+          </div>
+        </div>
         <p class="muted" style="margin:12px 0 0">Everyone can pay cash. Local customers can also use a Vietnamese e-wallet, and visitors an international card.</p>
       </section>
 

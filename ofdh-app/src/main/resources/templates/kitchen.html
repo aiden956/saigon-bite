@@ -3,10 +3,13 @@
 <head th:replace="~{fragments :: head('Kitchen display')}"></head>
 <body>
 <header th:replace="~{fragments :: top('kitchen')}"></header>
-<main>
+<main data-live-kitchen="1">
   <div class="kds-head">
     <div>
-      <h1 th:text="${load.hubName} + ' kitchen'">Q1 Hub kitchen</h1>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <h1 th:text="${load.hubName} + ' kitchen'">Q1 Hub kitchen</h1>
+        <span class="live-pill">Live queue</span>
+      </div>
       <p class="lede">New orders wait on the left. Accept, cook and mark them ready; shippers see them as soon as they are ready.</p>
     </div>
     <div class="capacity">
@@ -49,9 +52,9 @@
   <section class="panel" style="margin-top:22px">
     <div class="panel-head"><h2>Dishes at this hub</h2><span class="muted">Switch a dish off when it sells out; customers stop seeing it at once.</span></div>
     <div class="avail">
-      <div class="avail-item" th:each="m : ${menu}" th:classappend="${!m.available} ? 'off'"
-           th:attr="data-brand=${#strings.toLowerCase(#strings.replace(m.item.brand.name, ' ', '-'))}">
-        <span class="thumb" aria-hidden="true"></span>
+      <div class="avail-item" th:each="m : ${menu}" th:classappend="${!m.available} ? 'off'">
+        <img th:src="@{${m.item.imagePath != null ? m.item.imagePath : '/img/dishes/dish-01.jpg'}}" alt=""
+             class="thumb" style="object-fit:cover;background-image:none" loading="lazy">
         <span class="t"><b lang="vi" th:text="${m.item.nameVi}">Phở</b><span th:text="${m.item.brand.name} + (${m.available} ? '' : ', sold out')">brand</span></span>
         <form method="post" th:action="@{/kitchen/items/{id}(id=${m.item.itemId})}" class="inline">
           <input type="hidden" name="available" th:value="${!m.available}">

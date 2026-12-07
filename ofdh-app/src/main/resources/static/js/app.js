@@ -194,15 +194,78 @@
   /* ---------- Quote: payment method details (card/wallet) ---------- */
   const token = $(".token-field");
   if (token) {
+    const tokenInput = $("#pay-token");
     const sync = () => {
       const m = $("input[name=method]:checked");
       const online = m && m.value !== "Cash";
       token.hidden = !online;
       const label = $("[data-token-label]", token);
-      if (label && m) label.textContent = m.value === "Card" ? "Card number" : "E-wallet mobile / account";
+      if (label && m) {
+        label.textContent = m.value === "Card" ? "Card number" : "E-wallet mobile / account";
+      }
+      if (tokenInput && m) {
+        tokenInput.placeholder = m.value === "Card" ? "4242 4242 4242 4242" : "0901 234 567";
+      }
       $$("[data-pay-extra]").forEach((el) => { el.hidden = !m || el.dataset.payExtra !== m.value; });
     };
     $$("input[name=method]").forEach((r) => r.addEventListener("change", sync));
+    $$("[data-wallet-chip]").forEach((btn) => btn.addEventListener("click", () => {
+      $$("[data-wallet-chip]").forEach((x) => x.classList.toggle("on", x === btn));
+    }));
     sync();
+  }
+
+  /* ---------- Live 5-second polling for Customer order tracker, Kitchen KDS, and Shipper ready list ---------- */
+  const isBusyTyping = () => {
+    const a = document.activeElement;
+    if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT")) return true;
+    return !!$("details[open]");
+  };
+
+  const liveOrderEl = $("[data-live-order]");
+  if (liveOrderEl && liveOrderEl.dataset.liveOrder) {
+    const orderId = liveOrderEl.dataset.liveOrder;
+    const currentState = liveOrderEl.dataset.liveState;
+    setInterval(async () => {
+      if (document.hidden || isBusyTyping()) return;
+      try {
+        const res = await fetch("/api/customer/orders/" + orderId + "/status", { headers: { Accept: "application/json" } });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.state && data.state !== currentState) location.reload();
+      } catch (_) {}
+    }, 5000);
+  }
+
+  if ($("[data-live-kitchen]")) {
+    let sig = null;
+    const poll = async () => {
+      if (document.hidden || isBusyTyping()) return;
+      try {
+        const res = await fetch("/api/kitchen/queue/summary", { headers: { Accept: "application/json" } });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (sig === null) sig = data.signature;
+        else if (data.signature !== sig) location.reload();
+      } catch (_) {}
+    };
+    poll();
+    setInterval(poll, 5000);
+  }
+
+  if ($("[data-live-shipper]")) {
+    let sig = null;
+    const poll = async () => {
+      if (document.hidden || isBusyTyping()) return;
+      try {
+        const res = await fetch("/api/shipper/ready/summary", { headers: { Accept: "application/json" } });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (sig === null) sig = data.signature;
+        else if (data.signature !== sig) location.reload();
+      } catch (_) {}
+    };
+    poll();
+    setInterval(poll, 5000);
   }
 })();

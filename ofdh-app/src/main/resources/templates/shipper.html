@@ -3,9 +3,12 @@
 <head th:replace="~{fragments :: head('Deliveries')}"></head>
 <body>
 <header th:replace="~{fragments :: top('shipper')}"></header>
-<main class="narrow" th:with="live=${mine.?[state.name() == 'Claimed' or state.name() == 'PickedUp']}, done=${mine.?[state.name() == 'Delivered' or state.name() == 'Failed']}">
+<main class="narrow" data-live-shipper="1" th:with="live=${mine.?[state.name() == 'Claimed' or state.name() == 'PickedUp']}, done=${mine.?[state.name() == 'Delivered' or state.name() == 'Failed']}">
   <div class="page-head"><div>
-    <h1>Deliveries</h1>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <h1>Deliveries</h1>
+      <span class="live-pill">Live feed</span>
+    </div>
     <p class="lede">Claim a ready order, pick it up at the hub and confirm when it reaches the customer.</p>
   </div></div>
   <div th:replace="~{fragments :: alerts}"></div>
