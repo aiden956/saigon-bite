@@ -54,9 +54,13 @@ public class StorefrontView {
         }).toList();
 
         Long selectedHubId = hubId;
-        if (selectedHubId == null) {
-            selectedHubId = activeHubs.stream().filter(PublicHub::selectable).map(PublicHub::hubId).findFirst()
-                    .orElse(activeHubs.isEmpty() ? null : activeHubs.get(0).hubId());
+        if (selectedHubId == null && !activeHubs.isEmpty()) {
+            selectedHubId = activeHubs.stream()
+                    .filter(PublicHub::selectable)
+                    .max(java.util.Comparator.comparingInt((PublicHub h) -> placeOrder.getHubMenu(h.hubId()).items().size())
+                            .thenComparing(PublicHub::hubId, java.util.Comparator.reverseOrder()))
+                    .map(PublicHub::hubId)
+                    .orElse(activeHubs.get(0).hubId());
         }
 
         model.addAttribute("hubs", activeHubs);
