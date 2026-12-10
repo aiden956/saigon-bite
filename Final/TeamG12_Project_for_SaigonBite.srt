@@ -1,0 +1,509 @@
+1
+00:00:00,000 --> 00:00:07,400
+Hi everyone, and hello Mr. Trung. I'm Lê Duy Hải Đăng from Team G12,
+and today I'd like to walk you through our final project: SaigonBite.
+
+2
+00:00:07,500 --> 00:00:14,900
+SaigonBite is an online food delivery hub built for Ho Chi Minh City,
+bringing several Vietnamese food brands together inside shared cloud kitchens.
+
+3
+00:00:15,000 --> 00:00:22,900
+Let's start with the real problem SaigonBite was trying to solve.
+Before this system, orders came in by phone, Zalo, and third-party apps.
+
+4
+00:00:23,000 --> 00:00:30,900
+Staff had to copy everything onto paper tickets, so nobody could tell
+how backed up a kitchen was during the lunch rush.
+
+5
+00:00:31,000 --> 00:00:38,900
+Sold-out dishes stayed listed online, tourists struggled to sign up or
+pay by international card, and cash had to be counted manually every night.
+
+6
+00:00:39,000 --> 00:00:46,900
+To fix this, we brought customers, kitchens, shippers, office support,
+admins, and managers into one unified web application.
+
+7
+00:00:47,000 --> 00:00:54,900
+I built the system step by step across three Agile sprints.
+The first sprint focused on getting the requirements and design right.
+
+8
+00:00:55,000 --> 00:01:02,900
+In the second sprint, I got the core ordering, delivery, hub management,
+and reporting flows working end to end with automated tests.
+
+9
+00:01:03,000 --> 00:01:10,900
+Then in the final sprint, I turned it into a real food-ordering storefront
+with real login security, support tools, archiving, and live status updates.
+
+10
+00:01:11,000 --> 00:01:18,900
+For today's deep dive, I'm going to focus on my best use case:
+UC1 — Place an Order, from analysis and design right through to a live demo.
+
+11
+00:01:19,000 --> 00:01:26,900
+Let's look at the Analysis Model first.
+On the left is our use case diagram showing how all the user roles connect.
+
+12
+00:01:27,000 --> 00:01:34,900
+Placing an order sits right at the heart of the business — it kicks off
+kitchen prep, shipper dispatch, payment tracking, and management reports.
+
+13
+00:01:35,000 --> 00:01:43,400
+On the right is the Domain Model, which captures the key concepts in
+SaigonBite: customers and saved addresses, kitchen hubs, brands, and dishes.
+
+14
+00:01:43,500 --> 00:01:51,900
+Notice how Customer splits into local customers and tourists, while Payment
+splits into cash and online payment — cleanly reflecting local HCMC habits.
+
+15
+00:01:52,000 --> 00:01:59,900
+Next is the Activity Diagram for placing an order.
+I mapped out every happy step as well as the things that can go wrong.
+
+16
+00:02:00,000 --> 00:02:08,400
+A customer picks their delivery address, chooses a nearby hub that isn't
+full, builds a cart across brands, and reviews the full price before paying.
+
+17
+00:02:08,500 --> 00:02:16,900
+At each checkpoint, the system protects the user — if a kitchen hits full
+capacity or a dish runs out, it stops cleanly and suggests another hub.
+
+18
+00:02:17,000 --> 00:02:24,900
+Now let's zoom into the System Sequence Diagram on the left.
+The whole checkout boils down to four clean back-and-forth steps.
+
+19
+00:02:25,000 --> 00:02:33,400
+First, when you pick an address, the system finds active hubs within
+five kilometers and shows whether each kitchen is quiet, normal, or busy.
+
+20
+00:02:33,500 --> 00:02:41,900
+Second, once you choose a hub, it loads only the dishes that are actually
+in stock at that location right now, so you never order a sold-out meal.
+
+21
+00:02:42,000 --> 00:02:50,400
+Third, before charging anything, the system calculates a full price quote:
+food subtotal, distance-based delivery fee, and your single best discount.
+
+22
+00:02:50,500 --> 00:02:58,900
+Here's an important rule: discounts never stack. If you enter a voucher
+at a quiet hub, the app simply compares both and gives you whichever is bigger.
+
+23
+00:02:59,000 --> 00:03:07,400
+Fourth, when you confirm, the system locks everything down, processes
+online payment if needed, and saves the order in one atomic step.
+
+24
+00:03:07,500 --> 00:03:15,900
+On the top right, you can see how UC1 connects to the Order State Machine.
+Every confirmed order starts in PendingKitchen, waiting for the kitchen.
+
+25
+00:03:16,000 --> 00:03:24,400
+From there, kitchen staff accept, cook, and mark it ready, then a shipper
+picks it up and delivers it — or a customer can cancel before cooking starts.
+
+26
+00:03:24,500 --> 00:03:32,900
+Finally, the post-conditions keep our records trustworthy: dish names,
+prices, and addresses are saved as snapshots so later menu edits never alter old receipts.
+
+27
+00:03:33,000 --> 00:03:41,400
+We also save an idempotency key to prevent duplicate orders on double-clicks,
+and we never store raw card numbers anywhere in our database.
+
+28
+00:03:41,500 --> 00:03:49,400
+Moving on to the Design Model — here's how we translated those analysis
+diagrams into real software classes without turning the code into a tangle.
+
+29
+00:03:49,500 --> 00:03:57,900
+I organized the application into four clean layers: View, Controller,
+Domain, and Data Access, each with one clear job to do.
+
+30
+00:03:58,000 --> 00:04:06,400
+The View layer only handles web requests, security tokens, and rendering
+pages — it never calculates discounts or touches database locks.
+
+31
+00:04:06,500 --> 00:04:14,900
+The Controller layer coordinates each use case, while the Domain layer
+holds all the core business rules like pricing math and order transitions.
+
+32
+00:04:15,000 --> 00:04:22,900
+Slide 5 shows the detailed Design Class Diagram for UC1 on the top right
+and the confirmOrder Sequence Diagram on the left.
+
+33
+00:04:23,000 --> 00:04:31,400
+When a customer clicks Confirm Order, PlaceOrderController opens a single
+database transaction so everything either succeeds together or rolls back.
+
+34
+00:04:31,500 --> 00:04:39,900
+Step one: it locks the hub row in the database so two people ordering at
+the exact same second can't push a kitchen past its cooking limit.
+
+35
+00:04:40,000 --> 00:04:48,400
+Step two: it checks the idempotency key. If this exact request already
+went through, it immediately returns the existing order instead of making a second one.
+
+36
+00:04:48,500 --> 00:04:56,900
+Step three: it re-checks live kitchen load and verifies every dish in the
+cart is still available right at that moment.
+
+37
+00:04:57,000 --> 00:05:05,400
+Step four: if the customer applied a voucher, it locks the voucher row too,
+so the last remaining redemption can never be handed out twice.
+
+38
+00:05:05,500 --> 00:05:13,900
+Step five: PricingPolicy recalculates the total fresh on the server and
+compares it with what the user saw — if a price just changed, it stops and warns them.
+
+39
+00:05:14,000 --> 00:05:22,400
+Step six: for e-wallet or card payments, it passes the payment token straight
+to our PaymentGateway adapter without saving the token to the database.
+
+40
+00:05:22,500 --> 00:05:30,900
+If the payment is declined, the whole transaction rolls back cleanly —
+no half-created order, no broken voucher count, and nothing charged.
+
+41
+00:05:31,000 --> 00:05:39,400
+If everything passes, Order.place builds the order, line snapshots, and
+payment record together, saves them, and sends the ticket to the kitchen.
+
+42
+00:05:39,500 --> 00:05:47,900
+That one-to-one traceability means every box in the class diagram maps
+directly to a real Java class and method you can inspect in the repo.
+
+43
+00:05:48,000 --> 00:05:55,900
+Now let's talk about the User Interface on Slide 6, and how it grew from
+rough early sketches into a real food-ordering website.
+
+44
+00:05:56,000 --> 00:06:04,400
+Early on, I sketched out a simple five-step checkout flow: pick an address,
+choose a hub, fill your cart, pay, and see your live confirmation.
+
+45
+00:06:04,500 --> 00:06:12,900
+In the final sprint, I redesigned the storefront so visitors can browse
+all our dishes, photos, and promos right away before even creating an account.
+
+46
+00:06:13,000 --> 00:06:21,400
+Notice how every step in our SSD maps straight to what's on the screen:
+address and hub cards show distance, live capacity bars, and quiet-hub perks.
+
+47
+00:06:21,500 --> 00:06:29,900
+Busy hubs are visibly dimmed and unclickable so you don't waste time
+building a cart only to get rejected at the very end.
+
+48
+00:06:30,000 --> 00:06:38,400
+And when kitchen staff mark a dish sold out, it disappears from that hub's
+menu automatically while your cart stays saved in browser storage across login.
+
+49
+00:06:38,500 --> 00:06:45,900
+Let's take a quick look at the real storefront running live right now.
+Guests land on a warm, clean homepage with food photography and active deals.
+
+50
+00:06:46,000 --> 00:06:53,400
+Scrolling down, you can tap any voucher card to apply it in one click,
+and compare kitchen hubs side by side with live capacity meters.
+
+51
+00:06:53,500 --> 00:07:00,900
+Clicking Q1 Hub switches the menu right away to the brands cooked there,
+and each dish card shows its Vietnamese name, English subtitle, and price.
+
+52
+00:07:01,000 --> 00:07:08,400
+You can filter by brand or tag, or just type into the search box —
+for example searching for 'pho' narrows the grid down instantly.
+
+53
+00:07:08,500 --> 00:07:15,900
+As you tap the plus buttons, the sticky cart on the right updates live
+and remembers your items even if you leave to sign in or register.
+
+54
+00:07:16,000 --> 00:07:23,900
+Next, let's look at how we verified UC1 on Slide 7.
+Instead of guessing what to test, every post-condition drove an automated test.
+
+55
+00:07:24,000 --> 00:07:32,400
+Our first test checks a standard cash order — verifying the subtotal,
+delivery fee, initial kitchen state, and cash-due payment record.
+
+56
+00:07:32,500 --> 00:07:40,900
+The next pair of tests simulates double-clicking Confirm Order for both
+cash and online payments, confirming we only ever create and charge one order.
+
+57
+00:07:41,000 --> 00:07:49,400
+Another test edits a dish's price right after an order is placed, proving
+the saved receipt keeps the original price the customer agreed to.
+
+58
+00:07:49,500 --> 00:07:57,900
+We also test the failure paths: a declined card rolls back cleanly with
+nothing stored, and a full hub blocks checkout while suggesting quieter ones.
+
+59
+00:07:58,000 --> 00:08:06,400
+And our voucher test confirms that applying a promo at a quiet hub picks
+the better discount without stacking, and increments the usage counter safely.
+
+60
+00:08:06,500 --> 00:08:13,900
+Here is the actual Maven test suite running against our Spring Boot app.
+It tests not only UC1, but every single use case and security rule.
+
+61
+00:08:14,000 --> 00:08:21,400
+You can see the delivery tests, authentication and registration checks,
+pricing unit tests, and all of our Sprint 3 real-app flows executing in order.
+
+62
+00:08:21,500 --> 00:08:29,400
+Every controller test runs inside real Spring transactions against the
+same schema and constraints used by the live application.
+
+63
+00:08:29,500 --> 00:08:37,400
+And there it is — all forty-six automated tests passing with zero failures
+and zero errors, giving us confidence before every release.
+
+64
+00:08:37,500 --> 00:08:45,400
+Before jumping into the full live demo, Slide 8 shows how our Design Model
+maps into Java packages and our SQL database schema.
+
+65
+00:08:45,500 --> 00:08:53,900
+Inside the Spring Boot codebase, you'll find four packages matching our
+four layers: view, controller, domain, and dataaccess.
+
+66
+00:08:54,000 --> 00:09:02,400
+In the database, user accounts and payments each use single-table
+inheritance, and the orders table enforces uniqueness on the idempotency key.
+
+67
+00:09:02,500 --> 00:09:10,900
+Notice there is no card-number column anywhere in the schema. Locally,
+the app persists to a file-backed H2 database and switches smoothly to PostgreSQL.
+
+68
+00:09:11,000 --> 00:09:18,400
+Alright, let's walk through a complete real order on http://localhost:8080,
+starting right from the public storefront at Q1 Hub.
+
+69
+00:09:18,500 --> 00:09:25,900
+First, I'll tap the SAVE10 voucher card so our ten-percent discount is
+lined up in the cart right away.
+
+70
+00:09:26,000 --> 00:09:33,900
+Now let's order from two different brands in one delivery: I'll filter to
+Pho Pho and add two bowls of Phở bò tái to our cart.
+
+71
+00:09:34,000 --> 00:09:41,900
+Next, I switch over to Saigon Coffee & Tea and toss in an iced milk coffee —
+Cà phê sữa đá. You can see all three items tallied up live on the right.
+
+72
+00:09:42,000 --> 00:09:49,400
+When I click 'Sign in to checkout', the app takes me to our real login page
+backed by Spring Security and BCrypt password hashing — no demo shortcuts.
+
+73
+00:09:49,500 --> 00:09:56,900
+I'll sign in as Nguyen Minh Anh, one of our local Ho Chi Minh City
+customers, and the app sends me straight back into checkout.
+
+74
+00:09:57,000 --> 00:10:04,900
+Look how smooth that is: my District 1 home address, Q1 Hub, all three
+dishes, and the SAVE10 voucher restored automatically from local storage.
+
+75
+00:10:05,000 --> 00:10:12,900
+Let's click 'See full price' to trigger our server-side price quote
+so we can inspect every line before committing to pay.
+
+76
+00:10:13,000 --> 00:10:21,400
+On the quote screen, you can see the food subtotal, the short-distance
+delivery fee, and SAVE10 winning over the five-percent quiet-hub discount.
+
+77
+00:10:21,500 --> 00:10:29,900
+Because Minh Anh is a local customer, she sees Cash and Vietnamese e-wallet.
+I'll choose MoMo, type her phone number, and click 'Confirm order'.
+
+78
+00:10:30,000 --> 00:10:38,400
+And boom — Order placed! It's saved in our database with its own order
+number, a live six-stage progress tracker, and a printable receipt.
+
+79
+00:10:38,500 --> 00:10:45,900
+Clicking 'Track this order' opens the customer's live tracking page,
+which refreshes automatically as the kitchen and shipper move it along.
+
+80
+00:10:46,000 --> 00:10:53,400
+Now let's follow that exact order into the kitchen! I'll sign out and log
+in as the Q1 Hub kitchen staff member.
+
+81
+00:10:53,500 --> 00:11:01,400
+Right away on the live Kitchen Display board, our new order appears in the
+'New' column with its exact dishes and 'Paid online' status.
+
+82
+00:11:01,500 --> 00:11:08,900
+When the kitchen clicks Accept, the ticket slides into Accepted and the
+live capacity meter at the top updates immediately.
+
+83
+00:11:09,000 --> 00:11:16,400
+Next they click 'Start cooking', moving it into the Cooking lane while the
+customer's tracker updates in real time.
+
+84
+00:11:16,500 --> 00:11:24,400
+Once the pho and iced coffee are packed, they click 'Mark ready', which
+releases the kitchen slot and publishes the job to nearby shippers.
+
+85
+00:11:24,500 --> 00:11:31,900
+Let's switch hats again — I'll sign out and log in as a shipper to
+demonstrate the delivery side of the platform.
+
+86
+00:11:32,000 --> 00:11:39,400
+On the Shipper screen, our ready order is sitting right under 'Ready to claim',
+showing the pickup hub, drop-off address, and 'Paid online, collect nothing'.
+
+87
+00:11:39,500 --> 00:11:47,400
+The shipper claims the order under a database lock so no two riders grab
+the same bag, then taps 'I have picked it up' when leaving the kitchen.
+
+88
+00:11:47,500 --> 00:11:55,400
+Finally, when they hand the food to the customer, they tap 'Delivered',
+completing the entire lifecycle from storefront click to doorstep!
+
+89
+00:11:55,500 --> 00:12:02,900
+Let's take a quick tour of the remaining staff portals we finished in
+Sprint 3, starting with Office Support.
+
+90
+00:12:03,000 --> 00:12:10,900
+At the Office dashboard, support staff review customer complaints, issue
+online refunds, and reconcile any cash-on-delivery mismatches.
+
+91
+00:12:11,000 --> 00:12:18,400
+Next, I'll sign in as an Administrator to show how SaigonBite manages
+its operations without ever touching the database manually.
+
+92
+00:12:18,500 --> 00:12:25,900
+Here is the Hubs screen, where admins create new cloud kitchens, adjust
+cooking capacity, assign virtual brands, or pause a hub during maintenance.
+
+93
+00:12:26,000 --> 00:12:33,400
+Under Brands & Menu, admins can add new brands and dishes, adjust prices,
+or edit descriptions — while older orders keep their original price snapshots.
+
+94
+00:12:33,500 --> 00:12:40,900
+We also built dedicated screens for creating and toggling promotional
+vouchers, and for managing staff accounts and hub assignments.
+
+95
+00:12:41,000 --> 00:12:48,400
+On the Archive page, admins can safely sweep closed orders older than
+ninety days out of the live tables to keep daily operations snappy.
+
+96
+00:12:48,500 --> 00:12:56,400
+Finally, let's sign in as the Manager to check out the reporting portal.
+Managers can filter live sales, hub workload, and delivery performance.
+
+97
+00:12:56,500 --> 00:13:04,900
+Notice how the sales totals and delivery counts already include the order
+we just completed a moment ago — and every report exports cleanly to CSV.
+
+98
+00:13:05,000 --> 00:13:12,900
+To wrap things up on Slide 9: across three sprints, Team G12 took SaigonBite
+from a messy paper-ticket problem to a working multi-role web platform.
+
+99
+00:13:13,000 --> 00:13:20,900
+Every layer connects cleanly — from our analysis diagrams and four-layer
+design right down to Spring Boot code, SQL constraints, and automated tests.
+
+100
+00:13:21,000 --> 00:13:28,900
+I also want to be upfront about our limitations: payment capture and road
+distances use local adapters, and live updates rely on five-second polling.
+
+101
+00:13:29,000 --> 00:13:36,900
+For a real production launch, the next steps would be hooking up live
+MoMo and card webhooks, a real maps API, WebSocket updates, and cloud CI.
+
+102
+00:13:37,000 --> 00:13:44,900
+Thanks so much for watching! All source code, UML diagrams, reports, and
+test suites are included in the submission package and tagged on GitHub.

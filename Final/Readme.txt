@@ -23,7 +23,9 @@ FILES IN THIS FINAL SUBMISSION PACKAGE
   TeamG12_Contribution_Statement.pdf          Standalone one-page Contribution Statement (signed)
   TeamG12_Video_Transcript.txt                Verbatim English transcript for the ~15-minute
                                               final walkthrough video (Best Use Case: UC1)
-  TeamG12_Project_for_SaigonBite.mp4          Final ~15-minute video (submitted via link / Drive)
+  TeamG12_Project_for_SaigonBite.mp4          Final ~14-minute video (13:46, 1280x720, burned-in
+                                              English subtitles)
+  TeamG12_Project_for_SaigonBite.srt          Synchronized SRT subtitle file for the final video
   Readme.txt                                  This file
 
 ================================================================================
@@ -38,7 +40,7 @@ PROJECT LINKS
   Interactive prototype:    Full working Spring Boot web application (http://localhost:8080)
   Figma link (optional):    [N/A - interactive prototype implemented directly as working web app;
                              replace with Figma URL if uploaded]
-  Final video link:         [PASTE FINAL VIDEO LINK HERE BEFORE UPLOADING]
+  Final video link:         https://drive.google.com/file/d/16OnjTlkYmm5pYBJgEgXH30PNYxSOHQ5K/view?usp=sharing
 
 ================================================================================
 HOW TO RUN THE SYSTEM (REQUIRES JDK 21 OR NEWER)
@@ -57,7 +59,7 @@ HOW TO RUN THE SYSTEM (REQUIRES JDK 21 OR NEWER)
     Customer (Local):    minhanh@example.test        -> /customer/order
     Customer (Tourist):  emma.wilson@example.test    -> /customer/order
     Kitchen (Q1 Hub):    kitchen.q1@saigonbite.test  -> /kitchen
-    Shipper:             shipper.a@saigonbite.test   -> /shipper
+    Shipper:             shipper.hung@saigonbite.test -> /shipper
     Office Support:      office@saigonbite.test      -> /office
     Admin:               admin@saigonbite.test       -> /admin/hubs
     Manager:             manager@saigonbite.test     -> /manager/reports
